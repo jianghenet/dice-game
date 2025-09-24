@@ -1,0 +1,121 @@
+import { StrictMode, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+
+import DiceBox from "@3d-dice/dice-box";
+import { ZhuangjiaPage } from './pages/zhuangjia-page';
+import { DiceResultPage } from './pages/dice-result-page';
+import PlayersPage from './pages/players-page';
+import  { DiceGamePannel } from './types/dice-game-pannel';
+
+
+const BoxSizeScale = 8;
+
+const diceGamePannel: DiceGamePannel = new DiceGamePannel();
+
+function Zhuangjia() {
+  const [diceResult, setDiceResult] = useState<any>(null);
+  const [gameState, setGameState]=useState<string>(diceGamePannel.gameState);
+
+  diceGamePannel.onDiceRolled('zhuangjia', (value: any) => {
+    setDiceResult(value);
+    setGameState('betting');
+  });
+
+  const onRollDice = ()=>{
+    rollDice();
+    setGameState('rolling');
+  }
+
+  return <ZhuangjiaPage diceResult={diceResult} gameState={gameState} rollDice={onRollDice} />
+}
+
+function DiceResult() {
+  const [diceResult, setDiceResult] = useState<any>(null);
+  diceGamePannel.onDiceRolled('diceResult', (value: any) => {
+    setDiceResult(value);
+  });
+  return <DiceResultPage diceResult={diceResult} />
+}
+
+function Players() {
+  const [diceResult, setDiceResult] = useState<any>(null);
+  const [players, setPlayers]=useState<any[]>(diceGamePannel.players);
+  diceGamePannel.onDiceRolled('players', (value: any) => {
+    setDiceResult(value);
+    setPlayers(diceGamePannel.calcPlayers());
+  });
+
+  const onAddPlayer = (player: any) => {
+    diceGamePannel.onAddPlayer(player);
+    setPlayers(diceGamePannel.players);
+  }
+
+
+  return <PlayersPage diceResult={diceResult} players={players} onAddPlayer={onAddPlayer}/>
+}
+
+const zhuangjia = document.getElementById('zhuangjia')!;
+const diceResult = document.getElementById('dice-result')!;
+const players = document.getElementById('players')!;
+
+createRoot(zhuangjia).render(
+  <StrictMode>
+    <Zhuangjia />
+  </StrictMode>,
+)
+
+createRoot(diceResult).render(
+  <StrictMode>
+    <DiceResult />
+  </StrictMode>,
+)
+
+createRoot(players).render(
+  <StrictMode>
+    <Players />
+  </StrictMode>,
+)
+
+const diceBox = new DiceBox({
+  assetPath: "assets/",
+  origin: "https://unpkg.com/@3d-dice/dice-box@1.1.3/dist/",
+  container: "#dice-table",
+  theme: "diceOfRolling",
+  themeColor: "#ad0079",
+  externalThemes: {
+    diceOfRolling: "https://www.unpkg.com/@3d-dice/theme-dice-of-rolling@0.2.1",
+  },
+  offscreen: true,
+  scale: BoxSizeScale,
+  // physics settings that must be set - defaults are buggy
+  throwForce: 5,
+  gravity: 1,
+  mass: 1,
+  spinForce: 6,
+  // 第一视角设置
+  camera: {
+    type: "perspective",
+    position: { x: 0, y: 10, z: 15 },
+    target: { x: 0, y: 0, z: 0 },
+    fov: 45
+  }
+});
+
+
+
+// 骰子动画和结果展示
+function rollDice(){
+  if (diceGamePannel.gameState !== 'betting') return;
+
+  diceGamePannel.setGameState('rolling');
+  diceBox.roll(["3d6"]);
+}
+
+diceBox.init().then(async (_world: any) => {
+  rollDice();
+});
+
+diceBox.onRollComplete = (rollResult: any[]) => {
+  console.log(rollResult);
+  diceGamePannel.onRollComplete(rollResult[0]);
+};
