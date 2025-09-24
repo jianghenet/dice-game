@@ -101,8 +101,6 @@ const diceBox = new DiceBox({
   }
 });
 
-
-
 // 骰子动画和结果展示
 function rollDice(){
   if (diceGamePannel.gameState !== 'betting') return;

@@ -1,4 +1,3 @@
-import React from 'react';
 
 // 定义样式
 const styles = {

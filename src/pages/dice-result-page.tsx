@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import React from "react";
 
 // 定义样式
 const styles = {
