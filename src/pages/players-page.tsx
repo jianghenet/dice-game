@@ -302,29 +302,18 @@ function PlayerTr(props: any) {
     ...(props.isEven ? styles.tableRowEven : styles.tableRowOdd)
   };
 
-  const onPlayerBet = (play_id: string | number, gamble: Gamble) => {
-    props.onPlayerBet(play_id, gamble);
+  const handleBetSubmit = (playerId: number, gamble: Gamble) => {
+    props.onPlayerBet(playerId, gamble);
     setShowBetForm(false);
-    handleBetFormClose();
-  }
-
-  const div = document.createElement('div');
-  document.body.appendChild(div);
-
-  const root = createRoot(div)
-
-  const handleBetClick = () => {
-    root.render(
-      <StrictMode>
-        <BetForm onPlayerBet={onPlayerBet} />
-      </StrictMode>,
-    )
   };
 
-  const handleBetFormClose = () => {
-    console.log('handleBetFormClose');
-    root.unmount();
-  }
+  const handleBetClick = () => {
+    setShowBetForm(true);
+  };
+
+  const handleCloseBetForm = () => {
+    setShowBetForm(false);
+  };
 
 
 
@@ -342,6 +331,7 @@ function PlayerTr(props: any) {
   };
 
   return (
+    <>
     <tr style={rowStyle}>
       <td style={{ ...styles.tableCell, ...styles.playerName }}>{props.name}</td>
       <td style={{ ...styles.tableCell, ...styles.moneyCell }}>¥{props.money.toLocaleString()}</td>
@@ -350,11 +340,21 @@ function PlayerTr(props: any) {
         <button style={styles.betButton} onClick={handleBetClick}>下注</button>
       </td>
     </tr>
+    {showBetForm && (
+      <tr>
+        <td colSpan={4} style={{padding: 0}}>
+          <BetForm 
+            onPlayerBet={handleBetSubmit}
+            onClose={handleCloseBetForm}
+          />
+        </td>
+      </tr>
+    )}</>
   );
 }
 
 function BetForm(props: any) {
-  const [showBetForm, setShowBetForm] = useState(false);
+  const [showBetForm, setShowBetForm] = useState(true);
 
   const [selectedRule, setSelectedRule] = useState<any>(null);
   const [betAmount, setBetAmount] = useState(100);
@@ -407,7 +407,7 @@ function BetForm(props: any) {
     setBetAmount(100);
   };
   return <>
-    <div style={styles.overlay} onClick={() => setShowBetForm(false)}></div>
+    <div style={styles.overlay} onClick={props.onClose}></div>
     <div style={styles.betForm}>
       <h2 style={{ textAlign: 'center', marginTop: 0, marginBottom: '30px', color: '#333', fontSize: '28px', fontWeight: 'bold' }}>选择下注玩法</h2>
 
@@ -477,7 +477,7 @@ function BetForm(props: any) {
         </button>
         <button
           style={{ ...styles.button, ...styles.cancelButton }}
-          onClick={() => setShowBetForm(false)}
+          onClick={props.onClose}
         >
           取消
         </button>
