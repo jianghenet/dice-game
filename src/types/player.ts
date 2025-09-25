@@ -39,6 +39,100 @@ export class Gamble{
   }
 }
 
+export const GAMBLE_RULES = [
+  {
+    id: 'big',
+    name: '大',
+    rule: '总点数11至17',
+    odds: 1,
+    description: '总点数11至17，赔率为1赔1'
+  },
+  {
+    id: 'small',
+    name: '小',
+    rule: '总点数4至10',
+    odds: 1,
+    description: '总点数为4至10，赔率1赔1'
+  },
+  {
+    id: 'pair',
+    name: '对子',
+    rule: '至少开出2颗相同的骰子',
+    odds: 4,
+    description: '投注至少开出2颗相同的骰子，赔率1赔4'
+  },
+  {
+    id: 'specific_pair',
+    name: '指定对子',
+    rule: '至少开出2颗指定数字相同的骰子',
+    odds: 12,
+    description: '投注至少开出2颗指定数字相同的骰子，赔率1赔12',
+    requiresSpecificNumber: true
+  },
+  {
+    id: 'straight',
+    name: '顺子',
+    rule: '开出连数',
+    odds: 5,
+    description: '投注开出连数，赔率1赔5'
+  },
+  {
+    id: 'triple',
+    name: '豹子',
+    rule: '开出3个相同',
+    odds: 16,
+    description: '投注开出3个相同，赔率1赔16'
+  },
+  {
+    id: 'sum_4_17',
+    name: '点数和4或17',
+    rule: '点数和为4或17',
+    odds: 20,
+    description: '下注投出总和为4或17点，赔率1赔20'
+  },
+  {
+    id: 'sum_5_16',
+    name: '点数和5或16',
+    rule: '点数和为5或16',
+    odds: 18,
+    description: '下注投出总和为5或16点，赔率1赔18'
+  },
+  {
+    id: 'sum_6_15',
+    name: '点数和6或15',
+    rule: '点数和为6或15',
+    odds: 14,
+    description: '下注投出总和为6或15点，赔率1赔14'
+  },
+  {
+    id: 'sum_7_14',
+    name: '点数和7或14',
+    rule: '点数和为7或14',
+    odds: 12,
+    description: '下注投出总和为7或14点，赔率1赔12'
+  },
+  {
+    id: 'sum_8_13',
+    name: '点数和8或13',
+    rule: '点数和为8或13',
+    odds: 8,
+    description: '下注投出总和为8或13点赔率1赔8'
+  },
+  {
+    id: 'sum_9_11',
+    name: '点数和9或11',
+    rule: '点数和为9或11',
+    odds: 6,
+    description: '下注投出总和为9或11点，赔率1赔6'
+  },
+  {
+    id: 'sum_10_12',
+    name: '点数和10或12',
+    rule: '点数和为10或12',
+    odds: 6,
+    description: '下注投出总和为10或12点，赔率1赔6'
+  }
+]
 
 export class Player{
   name:string;

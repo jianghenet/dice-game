@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { Player } from "../types/player";
+import { StrictMode, useEffect, useState } from "react";
+import { Gamble, Player, GAMBLE_RULES } from "../types/player";
+import { createRoot } from "react-dom/client";
 
 // 添加玩家表单的样式
 const styles = {
@@ -119,6 +120,69 @@ const styles = {
   playerName: {
     fontWeight: 'bold' as 'bold',
     color: '#333',
+  },
+  betForm: {
+    position: 'absolute' as 'absolute',
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    backgroundColor: 'white',
+    padding: '20px',
+    borderRadius: '8px',
+    boxShadow: '0 4px 8px rgba(0, 0, 0, 0.2)',
+    zIndex: 1000,
+    width: '350px',
+    maxHeight: '80vh',
+    overflowY: 'auto' as 'auto',
+  },
+  ruleItem: {
+    padding: '10px',
+    margin: '5px 0',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    border: '1px solid #ddd',
+    transition: 'all 0.3s ease',
+  },
+  ruleItemSelected: {
+    backgroundColor: '#e3f2fd',
+    border: '1px solid #2196F3',
+  },
+  ruleName: {
+    fontWeight: 'bold' as 'bold',
+    fontSize: '16px',
+  },
+  ruleDescription: {
+    fontSize: '14px',
+    color: '#666',
+    marginTop: '5px',
+  },
+  ruleOdds: {
+    color: '#e91e63',
+    fontWeight: 'bold' as 'bold',
+  },
+  betAmountInput: {
+    width: '100%',
+    padding: '10px',
+    marginTop: '15px',
+    borderRadius: '4px',
+    border: '1px solid #ccc',
+    boxSizing: 'border-box' as 'border-box',
+  },
+  gambleTag: {
+    display: 'inline-block',
+    padding: '4px 8px',
+    backgroundColor: '#e3f2fd',
+    color: '#0d47a1',
+    borderRadius: '4px',
+    marginRight: '5px',
+    fontSize: '12px',
+  },
+  specificNumberSelect: {
+    width: '100%',
+    padding: '8px',
+    marginTop: '10px',
+    borderRadius: '4px',
+    border: '1px solid #ccc',
   }
 };
 
@@ -131,6 +195,26 @@ export default function PlayersPage(props: any) {
   const onAddPlayer = (player: Player) => {
     props.onAddPlayer(player);
     setShowAddForm(false);
+  }
+
+  // 处理玩家下注
+  const handlePlayerBet = (playerId: number, gamble: Gamble) => {
+    // 如果父组件提供了下注处理函数，则调用它
+    if (props.onPlayerBet) {
+      props.onPlayerBet(playerId, gamble);
+    } else {
+      // 否则在本地处理下注逻辑
+      const updatedPlayers = players.map(player => {
+        if (player.id === playerId) {
+          // 扣除下注金额
+          player.money -= gamble.bet;
+          // 添加下注记录
+          player.onAddGamble(gamble);
+        }
+        return player;
+      });
+      setPlayers(updatedPlayers);
+    }
   }
 
   useEffect(() => {
@@ -163,9 +247,12 @@ export default function PlayersPage(props: any) {
               return (
                 <PlayerTr
                   key={player.id}
+                  id={player.id}
                   name={player.name}
                   money={player.money}
+                  gambles={player.gambles}
                   isEven={index % 2 === 0}
+                  onPlayerBet={handlePlayerBet}
                 />
               );
             })
@@ -184,21 +271,173 @@ export default function PlayersPage(props: any) {
 };
 
 function PlayerTr(props: any) {
+  const [showBetForm, setShowBetForm] = useState(false);
+
   const rowStyle = {
     ...styles.tableRow,
     ...(props.isEven ? styles.tableRowEven : styles.tableRowOdd)
+  };
+
+  const handleBetSubmit = (play_id: string | number, gamble_id: string | number) => {
+    props.onPlayerBet(play_id, gamble_id);
+    setShowBetForm(false);
+  }
+
+  const handleBetClick = () => {
+    const div = document.createElement('div');
+    document.body.appendChild(div);
+
+    createRoot(div).render(
+      <StrictMode>
+        <BetForm handleBetSubmit={handleBetSubmit} />
+      </StrictMode>,
+    )
+  };
+
+
+
+  // 显示玩家的下注信息
+  const renderGambles = () => {
+    if (!props.gambles || props.gambles.length === 0) {
+      return '-';
+    }
+
+    return props.gambles.map((gamble: Gamble, index: number) => (
+      <span key={index} style={styles.gambleTag}>
+        {gamble.name}: ¥{gamble.bet}
+      </span>
+    ));
   };
 
   return (
     <tr style={rowStyle}>
       <td style={{ ...styles.tableCell, ...styles.playerName }}>{props.name}</td>
       <td style={{ ...styles.tableCell, ...styles.moneyCell }}>¥{props.money.toLocaleString()}</td>
-      <td style={styles.tableCell}>{props.gamble || '-'}</td>
+      <td style={styles.tableCell}>{renderGambles()}</td>
       <td style={styles.tableCell}>
-        <button style={styles.betButton}>下注</button>
+        <button style={styles.betButton} onClick={handleBetClick}>下注</button>
       </td>
     </tr>
   );
+}
+
+function BetForm(props: any) {
+  const [showBetForm, setShowBetForm] = useState(false);
+
+  const [selectedRule, setSelectedRule] = useState<any>(null);
+  const [betAmount, setBetAmount] = useState(100);
+  const [specificNumber, setSpecificNumber] = useState<number>(1);
+
+  const handleRuleSelect = (rule: any) => {
+    setSelectedRule(rule);
+  };
+
+  const handleBetSubmit = () => {
+    if (!selectedRule) {
+      alert('请选择一种玩法');
+      return;
+    }
+
+    if (betAmount <= 0) {
+      alert('下注金额必须大于0');
+      return;
+    }
+
+    if (betAmount > props.money) {
+      alert('下注金额不能超过当前资金');
+      return;
+    }
+
+    // 创建新的下注
+    let gambleName = selectedRule.name;
+    if (selectedRule.requiresSpecificNumber) {
+      gambleName = `${specificNumber}点${selectedRule.name}`;
+    }
+
+    const newGamble = new Gamble(
+      gambleName,
+      selectedRule.rule,
+      selectedRule.odds,
+      betAmount,
+      ''
+    );
+
+    // 调用父组件的下注处理函数
+    if (props.onPlayerBet) {
+      props.onPlayerBet(props.id, newGamble);
+    }
+
+    // 关闭表单
+    setShowBetForm(false);
+    setSelectedRule(null);
+    setBetAmount(100);
+  };
+  return <>
+    <div style={styles.overlay} onClick={() => setShowBetForm(false)}></div>
+    <div style={styles.betForm}>
+      <h3 style={{ textAlign: 'center', marginTop: 0 }}>选择下注玩法</h3>
+
+      <div style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '15px' }}>
+        {GAMBLE_RULES.map((rule, index) => (
+          <div
+            key={rule.id}
+            style={{
+              ...styles.ruleItem,
+              ...(selectedRule?.id === rule.id ? styles.ruleItemSelected : {})
+            }}
+            onClick={() => handleRuleSelect(rule)}
+          >
+            <div style={styles.ruleName}>{rule.name}</div>
+            <div style={styles.ruleDescription}>{rule.description}</div>
+            <div style={styles.ruleOdds}>赔率: 1赔{rule.odds}</div>
+          </div>
+        ))}
+      </div>
+
+      {selectedRule?.requiresSpecificNumber && (
+        <div style={styles.formGroup}>
+          <label style={styles.label}>选择指定点数:</label>
+          <select
+            style={styles.specificNumberSelect}
+            value={specificNumber}
+            onChange={(e) => setSpecificNumber(Number(e.target.value))}
+          >
+            {[1, 2, 3, 4, 5, 6].map(num => (
+              <option key={num} value={num}>{num}点</option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <div style={styles.formGroup}>
+        <label style={styles.label}>下注金额:</label>
+        <input
+          style={styles.betAmountInput}
+          type="number"
+          value={betAmount}
+          onChange={(e) => setBetAmount(Number(e.target.value))}
+          min="1"
+          max={props.money}
+        />
+      </div>
+
+      <div style={styles.formButtons}>
+        <button
+          style={{ ...styles.button, ...styles.confirmButton }}
+          onClick={handleBetSubmit}
+          disabled={!selectedRule}
+        >
+          确认下注
+        </button>
+        <button
+          style={{ ...styles.button, ...styles.cancelButton }}
+          onClick={() => setShowBetForm(false)}
+        >
+          取消
+        </button>
+      </div>
+    </div>
+  </>
 }
 
 function PlayerForm(props: any) {

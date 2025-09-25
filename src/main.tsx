@@ -6,6 +6,7 @@ import { ZhuangjiaPage } from './pages/zhuangjia-page';
 import { DiceResultPage } from './pages/dice-result-page';
 import PlayersPage from './pages/players-page';
 import  { DiceGamePannel } from './types/dice-game-pannel';
+import type { Gamble } from './types/player';
 
 
 const BoxSizeScale = 8;
@@ -50,8 +51,13 @@ function Players() {
     setPlayers(diceGamePannel.players);
   }
 
+  const onBet=(player_id:string|number, gamble:Gamble)=>{
+    diceGamePannel.onBet(player_id, gamble);
+    setPlayers(diceGamePannel.players);
+  }
 
-  return <PlayersPage diceResult={diceResult} players={players} onAddPlayer={onAddPlayer}/>
+
+  return <PlayersPage diceResult={diceResult} players={players} onAddPlayer={onAddPlayer} onBet={onBet}/>
 }
 
 const zhuangjia = document.getElementById('zhuangjia')!;

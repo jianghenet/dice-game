@@ -36,4 +36,11 @@ export class DiceGamePannel {
   calcPlayers() {
     return []
   }
+
+  onBet(player_id: string|number, gamble: any){
+    let player = this.players.find((player: Player) => player.id === player_id);
+    if (player) {
+      player.onAddGamble(gamble);
+    }
+  }
 }
