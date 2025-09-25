@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Player } from "../types/player";
 
 // 添加玩家表单的样式
@@ -127,86 +127,27 @@ export default function PlayersPage(props: any) {
   const initialPlayers = props.players || [];
   const [players, setPlayers] = useState<Player[]>(initialPlayers);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [newPlayerName, setNewPlayerName] = useState("");
-  const [newPlayerMoney, setNewPlayerMoney] = useState(1000);
-  
-  // 添加玩家函数
-  const handleAddPlayer = () => {
-    if (!newPlayerName.trim()) {
-      alert("请输入玩家名称");
-      return;
-    }
-    
-    // 创建新玩家对象
-    const newPlayer = new Player(newPlayerName, newPlayerMoney);
-    newPlayer.id = Date.now(); // 使用时间戳作为临时ID
-    
-    // 更新玩家列表
-    setPlayers([...players, newPlayer]);
-    
-    // 重置表单
-    setNewPlayerName("");
-    setNewPlayerMoney(1000);
+
+  const onAddPlayer = (player: Player) => {
+    props.onAddPlayer(player);
     setShowAddForm(false);
-  };
-  
+  }
+
+  useEffect(() => {
+
+    setPlayers(props.players);
+
+  }, [props.players]);
+
   return <div>
     <div>
-      <span className='players-div-title' style={{fontSize:'26px', marginRight:'30px'}}>玩家</span>
+      <span className='players-div-title' style={{ fontSize: '26px', marginRight: '30px' }}>玩家</span>
       <button style={styles.addButton} onClick={() => setShowAddForm(true)}>添加玩家</button>
     </div>
     <div className='players-div'>
       {/* 添加玩家表单 */}
-      {showAddForm && (
-        <>
-          <div style={styles.overlay} onClick={() => setShowAddForm(false)}></div>
-          <div style={styles.addPlayerForm}>
-            <h3 style={{ textAlign: 'center', marginTop: 0 }}>添加新玩家</h3>
-            
-            <div style={styles.formGroup}>
-              <label style={styles.label}>
-                玩家名称:
-              </label>
-              <input 
-                style={styles.input}
-                type="text" 
-                value={newPlayerName} 
-                onChange={(e) => setNewPlayerName(e.target.value)}
-                placeholder="请输入玩家名称"
-              />
-            </div>
-            
-            <div style={styles.formGroup}>
-              <label style={styles.label}>
-                初始资金:
-              </label>
-              <input 
-                style={styles.input}
-                type="number" 
-                value={newPlayerMoney} 
-                onChange={(e) => setNewPlayerMoney(Number(e.target.value))}
-                min="0"
-              />
-            </div>
-            
-            <div style={styles.formButtons}>
-              <button 
-                style={{ ...styles.button, ...styles.confirmButton }} 
-                onClick={handleAddPlayer}
-              >
-                确认
-              </button>
-              <button 
-                style={{ ...styles.button, ...styles.cancelButton }} 
-                onClick={() => setShowAddForm(false)}
-              >
-                取消
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-      
+      {showAddForm && (<PlayerForm initialValues={{}} onAddPlayer={onAddPlayer} />)}
+
       <table style={styles.table}>
         <thead style={styles.tableHeader}>
           <tr>
@@ -220,10 +161,10 @@ export default function PlayersPage(props: any) {
           {players.length > 0 ? (
             players.map((player: Player, index: number) => {
               return (
-                <PlayerTr 
-                  key={player.id} 
-                  name={player.name} 
-                  money={player.money} 
+                <PlayerTr
+                  key={player.id}
+                  name={player.name}
+                  money={player.money}
                   isEven={index % 2 === 0}
                 />
               );
@@ -237,7 +178,7 @@ export default function PlayersPage(props: any) {
           )}
         </tbody>
       </table>
-      
+
     </div>
   </div>
 };
@@ -247,15 +188,84 @@ function PlayerTr(props: any) {
     ...styles.tableRow,
     ...(props.isEven ? styles.tableRowEven : styles.tableRowOdd)
   };
-  
+
   return (
     <tr style={rowStyle}>
-      <td style={{...styles.tableCell, ...styles.playerName}}>{props.name}</td>
-      <td style={{...styles.tableCell, ...styles.moneyCell}}>¥{props.money.toLocaleString()}</td>
+      <td style={{ ...styles.tableCell, ...styles.playerName }}>{props.name}</td>
+      <td style={{ ...styles.tableCell, ...styles.moneyCell }}>¥{props.money.toLocaleString()}</td>
       <td style={styles.tableCell}>{props.gamble || '-'}</td>
       <td style={styles.tableCell}>
         <button style={styles.betButton}>下注</button>
       </td>
     </tr>
   );
+}
+
+function PlayerForm(props: any) {
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newPlayerName, setNewPlayerName] = useState("");
+  const [newPlayerMoney, setNewPlayerMoney] = useState(1000);
+
+  // 添加玩家函数
+  const handleAddPlayer = () => {
+    if (!newPlayerName.trim()) {
+      alert("请输入玩家名称");
+      return;
+    }
+    // 重置表单
+    setShowAddForm(false);
+    props.onAddPlayer({
+      name: newPlayerName,
+      money: newPlayerMoney,
+    });
+  };
+
+
+  return (<>
+    <div style={styles.overlay} onClick={() => setShowAddForm(false)}></div>
+    <div style={styles.addPlayerForm}>
+      <h3 style={{ textAlign: 'center', marginTop: 0 }}>添加新玩家</h3>
+
+      <div style={styles.formGroup}>
+        <label style={styles.label}>
+          玩家名称:
+        </label>
+        <input
+          style={styles.input}
+          type="text"
+          value={newPlayerName}
+          onChange={(e) => setNewPlayerName(e.target.value)}
+          placeholder="请输入玩家名称"
+        />
+      </div>
+
+      <div style={styles.formGroup}>
+        <label style={styles.label}>
+          初始资金:
+        </label>
+        <input
+          style={styles.input}
+          type="number"
+          value={newPlayerMoney}
+          onChange={(e) => setNewPlayerMoney(Number(e.target.value))}
+          min="0"
+        />
+      </div>
+
+      <div style={styles.formButtons}>
+        <button
+          style={{ ...styles.button, ...styles.confirmButton }}
+          onClick={handleAddPlayer}
+        >
+          确认
+        </button>
+        <button
+          style={{ ...styles.button, ...styles.cancelButton }}
+          onClick={() => setShowAddForm(false)}
+        >
+          取消
+        </button>
+      </div>
+    </div>
+  </>);
 }
