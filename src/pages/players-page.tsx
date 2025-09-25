@@ -26,12 +26,14 @@ const styles = {
     zIndex: 999,
   },
   formGroup: {
-    marginBottom: '15px',
+    marginBottom: '25px',
   },
   label: {
     display: 'block',
-    marginBottom: '5px',
+    marginBottom: '10px',
     fontWeight: 'bold' as 'bold',
+    fontSize: '18px',
+    color: '#333',
   },
   input: {
     width: '100%',
@@ -46,19 +48,30 @@ const styles = {
     marginTop: '20px',
   },
   button: {
-    padding: '8px 16px',
-    borderRadius: '4px',
+    padding: '12px 24px',
+    borderRadius: '8px',
     cursor: 'pointer',
+    fontSize: '16px',
+    fontWeight: 'bold' as 'bold',
+    transition: 'all 0.2s ease',
   },
   confirmButton: {
     backgroundColor: '#4CAF50',
     color: 'white',
     border: 'none',
+    boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+    '&:hover': {
+      backgroundColor: '#45a049',
+    }
   },
   cancelButton: {
     backgroundColor: '#f44336',
     color: 'white',
     border: 'none',
+    boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+    '&:hover': {
+      backgroundColor: '#d32f2f',
+    }
   },
   addButton: {
     backgroundColor: '#2196F3',
@@ -127,62 +140,88 @@ const styles = {
     left: '50%',
     transform: 'translate(-50%, -50%)',
     backgroundColor: 'white',
-    padding: '20px',
-    borderRadius: '8px',
-    boxShadow: '0 4px 8px rgba(0, 0, 0, 0.2)',
+    padding: '40px',
+    borderRadius: '16px',
+    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
     zIndex: 1000,
-    width: '350px',
-    maxHeight: '80vh',
+    width: '960px',
+    maxHeight: '90vh',
     overflowY: 'auto' as 'auto',
   },
   ruleItem: {
-    padding: '10px',
-    margin: '5px 0',
-    borderRadius: '4px',
+    padding: '20px',
+    borderRadius: '12px',
     cursor: 'pointer',
-    border: '1px solid #ddd',
+    border: '1px solid #e0e0e0',
     transition: 'all 0.3s ease',
+    boxShadow: '0 4px 8px rgba(0,0,0,0.08)',
+    backgroundColor: '#ffffff',
+    position: 'relative' as 'relative',
+    overflow: 'hidden' as 'hidden',
+    '&:hover': {
+      transform: 'translateY(-3px)',
+      boxShadow: '0 6px 12px rgba(0,0,0,0.12)',
+    }
   },
   ruleItemSelected: {
     backgroundColor: '#e3f2fd',
     border: '1px solid #2196F3',
+    boxShadow: '0 6px 14px rgba(33,150,243,0.25)',
   },
   ruleName: {
     fontWeight: 'bold' as 'bold',
-    fontSize: '16px',
+    fontSize: '18px',
   },
   ruleDescription: {
-    fontSize: '14px',
+    fontSize: '16px',
     color: '#666',
-    marginTop: '5px',
+    marginTop: '8px',
+    lineHeight: '1.5',
   },
   ruleOdds: {
     color: '#e91e63',
     fontWeight: 'bold' as 'bold',
+    fontSize: '16px',
+    marginTop: '8px',
   },
   betAmountInput: {
     width: '100%',
-    padding: '10px',
+    padding: '16px',
     marginTop: '15px',
-    borderRadius: '4px',
-    border: '1px solid #ccc',
+    borderRadius: '10px',
+    border: '2px solid #e0e0e0',
     boxSizing: 'border-box' as 'border-box',
+    fontSize: '18px',
+    transition: 'all 0.3s ease',
+    '&:focus': {
+      borderColor: '#2196F3',
+      outline: 'none',
+      boxShadow: '0 0 0 3px rgba(33,150,243,0.2)'
+    }
   },
   gambleTag: {
     display: 'inline-block',
-    padding: '4px 8px',
+    padding: '6px 12px',
     backgroundColor: '#e3f2fd',
     color: '#0d47a1',
-    borderRadius: '4px',
-    marginRight: '5px',
-    fontSize: '12px',
+    borderRadius: '6px',
+    marginRight: '8px',
+    fontSize: '14px',
+    fontWeight: 'bold' as 'bold',
   },
   specificNumberSelect: {
     width: '100%',
-    padding: '8px',
+    padding: '16px',
     marginTop: '10px',
-    borderRadius: '4px',
-    border: '1px solid #ccc',
+    borderRadius: '10px',
+    border: '2px solid #e0e0e0',
+    fontSize: '18px',
+    transition: 'all 0.3s ease',
+    '&:focus': {
+      borderColor: '#2196F3',
+      outline: 'none',
+      boxShadow: '0 0 0 3px rgba(33,150,243,0.2)'
+    }
   }
 };
 
@@ -375,21 +414,33 @@ function BetForm(props: any) {
   return <>
     <div style={styles.overlay} onClick={() => setShowBetForm(false)}></div>
     <div style={styles.betForm}>
-      <h3 style={{ textAlign: 'center', marginTop: 0 }}>选择下注玩法</h3>
+      <h2 style={{ textAlign: 'center', marginTop: 0, marginBottom: '30px', color: '#333', fontSize: '28px', fontWeight: 'bold' }}>选择下注玩法</h2>
 
-      <div style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '15px' }}>
+      <div style={{ 
+        maxHeight: '450px', 
+        overflowY: 'auto', 
+        marginBottom: '30px',
+        display: 'grid',
+        gridTemplateColumns: 'repeat(3, 1fr)',
+        gap: '20px',
+        padding: '10px'
+      }}>
         {GAMBLE_RULES.map((rule, index) => (
           <div
             key={rule.id}
             style={{
               ...styles.ruleItem,
-              ...(selectedRule?.id === rule.id ? styles.ruleItemSelected : {})
+              ...(selectedRule?.id === rule.id ? styles.ruleItemSelected : {}),
+              height: '180px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between'
             }}
             onClick={() => handleRuleSelect(rule)}
           >
             <div style={styles.ruleName}>{rule.name}</div>
             <div style={styles.ruleDescription}>{rule.description}</div>
-            <div style={styles.ruleOdds}>赔率: 1赔{rule.odds}</div>
+            <div style={{...styles.ruleOdds, textAlign: 'right' as 'right'}}>赔率: 1赔{rule.odds}</div>
           </div>
         ))}
       </div>
