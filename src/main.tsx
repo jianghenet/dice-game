@@ -57,7 +57,7 @@ function Players() {
   }
 
 
-  return <PlayersPage diceResult={diceResult} players={players} onAddPlayer={onAddPlayer} onBet={onBet}/>
+  return <PlayersPage diceResult={diceResult} players={players} onAddPlayer={onAddPlayer} onPlayerBet={onBet}/>
 }
 
 const zhuangjia = document.getElementById('zhuangjia')!;

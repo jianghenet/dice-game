@@ -25,17 +25,21 @@
 7.7、下注投出总和为10或12点，赔率1赔6
  */
 export class Gamble{
+  rule_id: string;
+  rule_name: string;
   name: string;
   rule: string;
   odds: number;
   bet: number;
   result: string;
-  constructor(name: string, rule: string, odds: number, bet: number, result: string){
+  constructor(name: string, rule: string, odds: number, bet: number, result: string, rule_id: string, rule_name: string){
     this.name = name;
     this.rule = rule;
     this.odds = odds;
     this.bet = bet;
     this.result = result;
+    this.rule_id = rule_id;
+    this.rule_name = rule_name;
   }
 }
 

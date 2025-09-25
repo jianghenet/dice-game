@@ -238,22 +238,7 @@ export default function PlayersPage(props: any) {
 
   // 处理玩家下注
   const handlePlayerBet = (playerId: number, gamble: Gamble) => {
-    // 如果父组件提供了下注处理函数，则调用它
-    if (props.onPlayerBet) {
-      props.onPlayerBet(playerId, gamble);
-    } else {
-      // 否则在本地处理下注逻辑
-      const updatedPlayers = players.map(player => {
-        if (player.id === playerId) {
-          // 扣除下注金额
-          player.money -= gamble.bet;
-          // 添加下注记录
-          player.onAddGamble(gamble);
-        }
-        return player;
-      });
-      setPlayers(updatedPlayers);
-    }
+    props.onPlayerBet(playerId, gamble);
   }
 
   useEffect(() => {
@@ -317,21 +302,29 @@ function PlayerTr(props: any) {
     ...(props.isEven ? styles.tableRowEven : styles.tableRowOdd)
   };
 
-  const handleBetSubmit = (play_id: string | number, gamble_id: string | number) => {
-    props.onPlayerBet(play_id, gamble_id);
+  const onPlayerBet = (play_id: string | number, gamble: Gamble) => {
+    props.onPlayerBet(play_id, gamble);
     setShowBetForm(false);
+    handleBetFormClose();
   }
 
-  const handleBetClick = () => {
-    const div = document.createElement('div');
-    document.body.appendChild(div);
+  const div = document.createElement('div');
+  document.body.appendChild(div);
 
-    createRoot(div).render(
+  const root = createRoot(div)
+
+  const handleBetClick = () => {
+    root.render(
       <StrictMode>
-        <BetForm handleBetSubmit={handleBetSubmit} />
+        <BetForm onPlayerBet={onPlayerBet} />
       </StrictMode>,
     )
   };
+
+  const handleBetFormClose = () => {
+    console.log('handleBetFormClose');
+    root.unmount();
+  }
 
 
 
@@ -398,7 +391,9 @@ function BetForm(props: any) {
       selectedRule.rule,
       selectedRule.odds,
       betAmount,
-      ''
+      '',
+      selectedRule.id,
+      gambleName
     );
 
     // 调用父组件的下注处理函数
@@ -416,9 +411,9 @@ function BetForm(props: any) {
     <div style={styles.betForm}>
       <h2 style={{ textAlign: 'center', marginTop: 0, marginBottom: '30px', color: '#333', fontSize: '28px', fontWeight: 'bold' }}>选择下注玩法</h2>
 
-      <div style={{ 
-        maxHeight: '450px', 
-        overflowY: 'auto', 
+      <div style={{
+        maxHeight: '450px',
+        overflowY: 'auto',
         marginBottom: '30px',
         display: 'grid',
         gridTemplateColumns: 'repeat(3, 1fr)',
@@ -440,7 +435,7 @@ function BetForm(props: any) {
           >
             <div style={styles.ruleName}>{rule.name}</div>
             <div style={styles.ruleDescription}>{rule.description}</div>
-            <div style={{...styles.ruleOdds, textAlign: 'right' as 'right'}}>赔率: 1赔{rule.odds}</div>
+            <div style={{ ...styles.ruleOdds, textAlign: 'right' as 'right' }}>赔率: 1赔{rule.odds}</div>
           </div>
         ))}
       </div>
