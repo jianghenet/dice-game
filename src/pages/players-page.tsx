@@ -67,6 +67,58 @@ const styles = {
     borderRadius: '4px',
     cursor: 'pointer',
     marginBottom: '15px',
+  },
+  // 表格样式
+  table: {
+    width: '100%',
+    borderCollapse: 'collapse' as 'collapse',
+    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+    borderRadius: '8px',
+    overflow: 'hidden',
+  },
+  tableHeader: {
+    backgroundColor: '#4CAF50',
+    color: 'white',
+  },
+  tableHeaderCell: {
+    padding: '12px 15px',
+    textAlign: 'left' as 'left',
+    fontWeight: 'bold' as 'bold',
+  },
+  tableRow: {
+    borderBottom: '1px solid #ddd',
+  },
+  tableRowEven: {
+    backgroundColor: '#f9f9f9',
+  },
+  tableRowOdd: {
+    backgroundColor: '#ffffff',
+  },
+  tableCell: {
+    padding: '12px 15px',
+    textAlign: 'left' as 'left',
+  },
+  betButton: {
+    backgroundColor: '#ff9800',
+    color: 'white',
+    border: 'none',
+    padding: '6px 12px',
+    borderRadius: '4px',
+    cursor: 'pointer',
+  },
+  moneyCell: {
+    fontWeight: 'bold' as 'bold',
+    color: '#2e7d32',
+  },
+  emptyMessage: {
+    textAlign: 'center' as 'center',
+    padding: '20px',
+    color: '#757575',
+    fontStyle: 'italic' as 'italic',
+  },
+  playerName: {
+    fontWeight: 'bold' as 'bold',
+    color: '#333',
   }
 };
 
@@ -99,10 +151,11 @@ export default function PlayersPage(props: any) {
   };
   
   return <div>
-    <span className='players-div-title'>玩家</span>
-    <div className='players-div'>
+    <div>
+      <span className='players-div-title' style={{fontSize:'26px', marginRight:'30px'}}>玩家</span>
       <button style={styles.addButton} onClick={() => setShowAddForm(true)}>添加玩家</button>
-      
+    </div>
+    <div className='players-div'>
       {/* 添加玩家表单 */}
       {showAddForm && (
         <>
@@ -154,31 +207,55 @@ export default function PlayersPage(props: any) {
         </>
       )}
       
-      <table>
-      <thead>
-        <tr>
-          <th>玩家</th>
-          <th>总资金</th>
-          <th>本局玩法</th>
-          <th>操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        {players.map((player: Player) => {
-          return <PlayerTr key={player.id} name={player.name} money={player.money} />
-        })}
-      </tbody>
-    </table>
+      <table style={styles.table}>
+        <thead style={styles.tableHeader}>
+          <tr>
+            <th style={styles.tableHeaderCell}>玩家</th>
+            <th style={styles.tableHeaderCell}>总资金</th>
+            <th style={styles.tableHeaderCell}>本局玩法</th>
+            <th style={styles.tableHeaderCell}>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {players.length > 0 ? (
+            players.map((player: Player, index: number) => {
+              return (
+                <PlayerTr 
+                  key={player.id} 
+                  name={player.name} 
+                  money={player.money} 
+                  isEven={index % 2 === 0}
+                />
+              );
+            })
+          ) : (
+            <tr>
+              <td colSpan={4} style={styles.emptyMessage}>
+                暂无玩家，请点击"添加玩家"按钮添加
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
       
     </div>
   </div>
 };
 
 function PlayerTr(props: any) {
-  return <tr>
-    <td>{props.name}</td>
-    <td>{props.money}</td>
-    <td></td>
-    <td><button>下注</button></td>
-  </tr>
+  const rowStyle = {
+    ...styles.tableRow,
+    ...(props.isEven ? styles.tableRowEven : styles.tableRowOdd)
+  };
+  
+  return (
+    <tr style={rowStyle}>
+      <td style={{...styles.tableCell, ...styles.playerName}}>{props.name}</td>
+      <td style={{...styles.tableCell, ...styles.moneyCell}}>¥{props.money.toLocaleString()}</td>
+      <td style={styles.tableCell}>{props.gamble || '-'}</td>
+      <td style={styles.tableCell}>
+        <button style={styles.betButton}>下注</button>
+      </td>
+    </tr>
+  );
 }
