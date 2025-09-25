@@ -5,7 +5,7 @@ import DiceBox from "@3d-dice/dice-box";
 import { ZhuangjiaPage } from './pages/zhuangjia-page';
 import { DiceResultPage } from './pages/dice-result-page';
 import PlayersPage from './pages/players-page';
-import  { DiceGamePannel } from './types/dice-game-pannel';
+import  { DiceGamePannel, type DiceResultType } from './types/dice-game-pannel';
 import type { Gamble } from './types/player';
 
 
@@ -43,7 +43,7 @@ function Players() {
   const [players, setPlayers]=useState<any[]>(diceGamePannel.players);
   diceGamePannel.onDiceRolled('players', (value: any) => {
     setDiceResult(value);
-    setPlayers(diceGamePannel.calcPlayers());
+    setPlayers(diceGamePannel.players);
   });
 
   const onAddPlayer = (player: any) => {
@@ -119,7 +119,6 @@ diceBox.init().then(async (_world: any) => {
   rollDice();
 });
 
-diceBox.onRollComplete = (rollResult: any[]) => {
-  console.log(rollResult);
+diceBox.onRollComplete = (rollResult: DiceResultType[]) => {
   diceGamePannel.onRollComplete(rollResult[0]);
 };

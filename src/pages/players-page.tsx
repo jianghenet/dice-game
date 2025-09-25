@@ -375,8 +375,6 @@ function PlayerTr(props: any) {
 }
 
 function BetForm(props: any) {
-  const [showBetForm, setShowBetForm] = useState(true);
-
   const [selectedRule, setSelectedRule] = useState<any>(null);
   const [betAmount, setBetAmount] = useState(100);
   const [specificNumber, setSpecificNumber] = useState<number>(1);
@@ -423,7 +421,6 @@ function BetForm(props: any) {
     }
 
     // 关闭表单
-    setShowBetForm(false);
     setSelectedRule(null);
     setBetAmount(100);
   };

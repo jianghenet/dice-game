@@ -143,9 +143,10 @@ export class Player{
   id?: number;
   money: number;
   gambles: any[] = [];
-  constructor(name:string, money:number){
+  constructor(name:string, money:number, id?:number, gambles?: any[]){
     this.name = name;
     this.money = money;
+    this.gambles = gambles || [];
   }
   onAddGamble(gamble: any) {
     this.gambles.push(gamble);

@@ -3,44 +3,170 @@ import { Player } from "./player";
 export class DiceGamePannel {
   players: Player[] = [];
   callBacks: any = {};
-  zhuangjia:any = {};
-  gameState:string= 'betting';
+  zhuangjia: any = {};
+  gameState: string = 'betting';
   constructor() {
     this.players = [];
     this.callBacks = {};
-    this.gameState='betting';
+    this.gameState = 'betting';
   }
 
-  setGameState(state:string){
-    this.gameState=state;
+  setGameState(state: string) {
+    this.gameState = state;
   }
 
   onAddPlayer(player: any) {
     player.id = this.players.length + 1;
     this.players.push(player);
   }
-  onRemovePlayer(id: number){
+  onRemovePlayer(id: number) {
     this.players = this.players.filter((player: any) => player.id !== id);
   }
-  onDiceRolled(name:string, callBack: Function) {
+  onDiceRolled(name: string, callBack: Function) {
     this.callBacks[name] = callBack;
   }
 
-  onRollComplete(value: any) {
-    this.callBacks.diceResult(value);
-    this.callBacks.zhuangjia(value);
-    this.callBacks.players(value);
+  onRollComplete(value: DiceResultType) {
+    // 计算骰子总点数
+    const diceResult = value;
+    
+    // 计算玩家结果
+    const updatedPlayers = this.calcPlayers(value, this.players);
+    this.players = updatedPlayers;
+    
+    // 计算庄家结果
+    const zhuangjiaResult = this.calcZhuangjiaResult(value);
+    
+    // 通知所有回调
+    if (this.callBacks.diceResult) this.callBacks.diceResult(diceResult);
+    if (this.callBacks.zhuangjia) this.callBacks.zhuangjia(zhuangjiaResult);
+    if (this.callBacks.players) this.callBacks.players(updatedPlayers);
+    
+    // 重置游戏状态
     this.setGameState('betting');
   }
-  
-  calcPlayers() {
-    return []
+
+  calcZhuangjiaResult(value: DiceResultType) {
+    // 计算庄家结果
+    return {
+      ...this.zhuangjia,
+      diceValue: value
+    };
   }
 
-  onBet(player_id: string|number, gamble: any){
+  calcPlayers(value: DiceResultType, players: Player[]): Player[] {
+    /**
+     * 根据value和每个玩家的下注计算每个玩家的输赢情况,更新玩家状态
+     * 返回一个数组，数组中每个元素包含玩家
+     */
+    const diceSum = value.rolls.reduce((sum, roll) => sum + roll.value, 0);
+    const diceValues = value.rolls.map(roll => roll.value);
+    
+    return players.map(player => {
+      const updatedPlayer = new Player(player.name, player.money, player.id, player.gambles);
+      
+      // 处理每个玩家的所有投注
+      if (updatedPlayer.gambles && updatedPlayer.gambles.length > 0) {
+        updatedPlayer.gambles = updatedPlayer.gambles.map(gamble => {
+          // 根据不同的投注规则判断输赢
+          let isWin = false;
+          
+          switch (gamble.rule_id) {
+            case 'big':
+              isWin = diceSum >= 11 && diceSum <= 17;
+              break;
+            case 'small':
+              isWin = diceSum >= 4 && diceSum <= 10;
+              break;
+            case 'pair':
+              // 检查是否有至少两个骰子点数相同
+              isWin = new Set(diceValues).size < diceValues.length;
+              break;
+            case 'specific_pair':
+              // 检查是否有至少两个指定点数的骰子
+              const specificNumber = parseInt(gamble.name.charAt(0));
+              isWin = diceValues.filter(v => v === specificNumber).length >= 2;
+              break;
+            case 'straight':
+              // 检查是否是顺子
+              const sortedValues = [...diceValues].sort((a, b) => a - b);
+              isWin = sortedValues[2] === sortedValues[1] + 1 && sortedValues[1] === sortedValues[0] + 1;
+              break;
+            case 'triple':
+              // 检查是否三个骰子点数相同
+              isWin = new Set(diceValues).size === 1;
+              break;
+            case 'sum_4_17':
+              isWin = diceSum === 4 || diceSum === 17;
+              break;
+            case 'sum_5_16':
+              isWin = diceSum === 5 || diceSum === 16;
+              break;
+            case 'sum_6_15':
+              isWin = diceSum === 6 || diceSum === 15;
+              break;
+            case 'sum_7_14':
+              isWin = diceSum === 7 || diceSum === 14;
+              break;
+            case 'sum_8_13':
+              isWin = diceSum === 8 || diceSum === 13;
+              break;
+            case 'sum_9_11':
+              isWin = diceSum === 9 || diceSum === 11;
+              break;
+            case 'sum_10_12':
+              isWin = diceSum === 10 || diceSum === 12;
+              break;
+            default:
+              isWin = false;
+          }
+          
+          // 更新投注结果和玩家资金
+          const result = isWin ? 'win' : 'lose';
+          
+          if (isWin) {
+            // 赢钱 = 下注金额 * 赔率
+            updatedPlayer.money += gamble.bet * gamble.odds;
+          } else {
+            // 输钱 = 下注金额
+            updatedPlayer.money -= gamble.bet;
+          }
+          
+          return {
+            ...gamble,
+            result: result
+          };
+        });
+      }
+      
+      return updatedPlayer;
+    });
+  }
+
+  onBet(player_id: string | number, gamble: any) {
     let player = this.players.find((player: Player) => player.id === player_id);
     if (player) {
       player.onAddGamble(gamble);
     }
   }
+}
+
+export interface DiceResultType {
+  qty: number;
+  modifier: number;
+  sides: number;
+
+  id: number;
+  value: number;
+  rolls: RollType[];
+}
+
+interface RollType {
+  "sides": number;
+  "dieType": string;
+  "groupId": number;
+  "rollId": number;
+  "theme": string;
+  "themeColor": string;
+  "value": number;
 }
