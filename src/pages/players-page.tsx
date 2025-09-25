@@ -296,6 +296,7 @@ export default function PlayersPage(props: any) {
 
 function PlayerTr(props: any) {
   const [showBetForm, setShowBetForm] = useState(false);
+  const [currentGambles, setCurrentGambles] = useState<Gamble[]>(props.gambles || []);
 
   const rowStyle = {
     ...styles.tableRow,
@@ -303,6 +304,11 @@ function PlayerTr(props: any) {
   };
 
   const handleBetSubmit = (playerId: number, gamble: Gamble) => {
+    // 扣除下注金额
+    const updatedGambles = [...currentGambles, gamble];
+    setCurrentGambles(updatedGambles);
+    
+    // 调用父组件处理下注
     props.onPlayerBet(playerId, gamble);
     setShowBetForm(false);
   };
@@ -314,6 +320,9 @@ function PlayerTr(props: any) {
   const handleCloseBetForm = () => {
     setShowBetForm(false);
   };
+
+  // 计算当前玩家总下注金额
+  const totalBetAmount = currentGambles.reduce((sum, gamble) => sum + gamble.bet, 0);
 
 
 
@@ -334,8 +343,20 @@ function PlayerTr(props: any) {
     <>
     <tr style={rowStyle}>
       <td style={{ ...styles.tableCell, ...styles.playerName }}>{props.name}</td>
-      <td style={{ ...styles.tableCell, ...styles.moneyCell }}>¥{props.money.toLocaleString()}</td>
-      <td style={styles.tableCell}>{renderGambles()}</td>
+      <td style={{ ...styles.tableCell, ...styles.moneyCell }}>
+        ¥{(props.money - totalBetAmount).toLocaleString()}
+      </td>
+      <td style={styles.tableCell}>
+        {currentGambles.length > 0 ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            {currentGambles.map((gamble, index) => (
+              <span key={index} style={styles.gambleTag}>
+                {gamble.name}: ¥{gamble.bet}
+              </span>
+            ))}
+          </div>
+        ) : '-'}
+      </td>
       <td style={styles.tableCell}>
         <button style={styles.betButton} onClick={handleBetClick}>下注</button>
       </td>
