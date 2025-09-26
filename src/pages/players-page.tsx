@@ -242,6 +242,13 @@ export default function PlayersPage(props: any) {
       props.onPlayerBet(playerId, gamble);
     }
   }
+  
+  // 处理玩家注资
+  const handlePlayerDeposit = (playerId: number, amount: number) => {
+    if (props.onPlayerDeposit) {
+      props.onPlayerDeposit(playerId, amount);
+    }
+  }
 
   useEffect(() => {
 
@@ -282,6 +289,7 @@ export default function PlayersPage(props: any) {
                   lastRoundProfit={player.lastRoundProfit}
                   isEven={index % 2 === 0}
                   onPlayerBet={handlePlayerBet}
+                  onDeposit={handlePlayerDeposit}
                 />
               );
             })
@@ -301,6 +309,7 @@ export default function PlayersPage(props: any) {
 
 function PlayerTr(props: any) {
   const [showBetForm, setShowBetForm] = useState(false);
+  const [showDepositForm, setShowDepositForm] = useState(false);
   
   // 直接使用props.gambles，不再使用本地状态
   const gambles = props.gambles || [];
@@ -324,15 +333,57 @@ function PlayerTr(props: any) {
     setShowBetForm(false);
   };
 
+  const handleDepositClick = () => {
+    setShowDepositForm(true);
+  };
+
+  const handleCloseDepositForm = () => {
+    setShowDepositForm(false);
+  };
+
+  const handleDepositSubmit = (amount: number) => {
+    if (props.onDeposit) {
+      props.onDeposit(props.id, amount);
+    }
+    setShowDepositForm(false);
+  };
+
   // 计算当前玩家总下注金额
   const totalBetAmount = gambles.reduce((sum:number, gamble:any) => sum + gamble.bet, 0);
+  
+  // 计算玩家当前可用余额
+  const availableBalance = props.money - totalBetAmount;
+  
+  // 判断玩家是否可以下注（余额必须大于0）
+  const canBet = availableBalance > 0;
 
   return (
     <>
     <tr style={rowStyle}>
       <td style={{ ...styles.tableCell, ...styles.playerName }}>{props.name}</td>
       <td style={{ ...styles.tableCell, ...styles.moneyCell }}>
-        ¥{(props.money - totalBetAmount).toLocaleString()}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span style={{ 
+            color: availableBalance <= 0 ? '#f44336' : '#2e7d32',
+            fontWeight: 'bold'
+          }}>
+            ¥{availableBalance.toLocaleString()}
+          </span>
+          <button 
+            style={{
+              backgroundColor: '#4CAF50',
+              color: 'white',
+              border: 'none',
+              padding: '6px 12px',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              marginLeft: '10px'
+            }}
+            onClick={handleDepositClick}
+          >
+            注资
+          </button>
+        </div>
       </td>
       <td style={styles.tableCell}>
         {props.lastRoundGambles && props.lastRoundGambles.length > 0 ? (
@@ -390,7 +441,18 @@ function PlayerTr(props: any) {
         ) : '-'}
       </td>
       <td style={styles.tableCell}>
-        <button style={styles.betButton} onClick={handleBetClick}>下注</button>
+        <button 
+          style={{
+            ...styles.betButton,
+            backgroundColor: canBet ? '#ff9800' : '#bdbdbd',
+            cursor: canBet ? 'pointer' : 'not-allowed'
+          }} 
+          onClick={handleBetClick}
+          disabled={!canBet}
+          title={!canBet ? "余额不足，请先注资" : ""}
+        >
+          下注
+        </button>
       </td>
     </tr>
     {showBetForm && (
@@ -398,13 +460,25 @@ function PlayerTr(props: any) {
         <td colSpan={5} style={{padding: 0}}>
           <BetForm 
             id={props.id}
-            money={props.money}
+            money={availableBalance}
             onPlayerBet={handleBetSubmit}
             onClose={handleCloseBetForm}
           />
         </td>
       </tr>
-    )}</>
+    )}
+    {showDepositForm && (
+      <tr>
+        <td colSpan={5} style={{padding: 0}}>
+          <DepositForm 
+            id={props.id}
+            onDeposit={handleDepositSubmit}
+            onClose={handleCloseDepositForm}
+          />
+        </td>
+      </tr>
+    )}
+    </>
   );
 }
 
@@ -412,6 +486,13 @@ function BetForm(props: any) {
   const [selectedRule, setSelectedRule] = useState<any>(null);
   const [betAmount, setBetAmount] = useState(100);
   const [specificNumber, setSpecificNumber] = useState<number>(1);
+
+  // 确保初始下注金额不超过可用余额
+  useEffect(() => {
+    if (props.money < 100) {
+      setBetAmount(props.money > 0 ? props.money : 0);
+    }
+  }, [props.money]);
 
   const handleRuleSelect = (rule: any) => {
     setSelectedRule(rule);
@@ -428,8 +509,13 @@ function BetForm(props: any) {
       return;
     }
 
+    if (props.money <= 0) {
+      alert('余额不足，请先注资');
+      return;
+    }
+
     if (betAmount > props.money) {
-      alert('下注金额不能超过当前资金');
+      alert('下注金额不能超过当前可用资金');
       return;
     }
 
@@ -539,6 +625,56 @@ function BetForm(props: any) {
   </>
 }
 
+function DepositForm(props: any) {
+  const [depositAmount, setDepositAmount] = useState(1000);
+
+  const handleDepositSubmit = () => {
+    if (depositAmount <= 0) {
+      alert("注资金额必须大于0");
+      return;
+    }
+    
+    props.onDeposit(depositAmount);
+  };
+
+  return (
+    <>
+      <div style={styles.overlay} onClick={props.onClose}></div>
+      <div style={styles.addPlayerForm}>
+        <h3 style={{ textAlign: 'center', marginTop: 0 }}>玩家注资</h3>
+
+        <div style={styles.formGroup}>
+          <label style={styles.label}>
+            注资金额:
+          </label>
+          <input
+            style={styles.input}
+            type="number"
+            value={depositAmount}
+            onChange={(e) => setDepositAmount(Number(e.target.value))}
+            min="1"
+          />
+        </div>
+
+        <div style={styles.formButtons}>
+          <button
+            style={{ ...styles.button, ...styles.confirmButton }}
+            onClick={handleDepositSubmit}
+          >
+            确认注资
+          </button>
+          <button
+            style={{ ...styles.button, ...styles.cancelButton }}
+            onClick={props.onClose}
+          >
+            取消
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
 function PlayerForm(props: any) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [newPlayerName, setNewPlayerName] = useState("");
@@ -550,6 +686,12 @@ function PlayerForm(props: any) {
       alert("请输入玩家名称");
       return;
     }
+    
+    if (newPlayerMoney <= 0) {
+      alert("初始资金必须大于0");
+      return;
+    }
+    
     // 重置表单
     setShowAddForm(false);
     props.onAddPlayer({

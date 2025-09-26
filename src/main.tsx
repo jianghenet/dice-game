@@ -60,9 +60,19 @@ function Players() {
     diceGamePannel.onBet(player_id, gamble);
     setPlayers(diceGamePannel.players);
   }
+  
+  const onDeposit=(player_id:string|number, amount:number)=>{
+    diceGamePannel.onDeposit(player_id, amount);
+    setPlayers([...diceGamePannel.players]); // 创建新数组以确保状态更新
+  }
 
-
-  return <PlayersPage diceResult={diceResult} players={players} onAddPlayer={onAddPlayer} onPlayerBet={onBet}/>
+  return <PlayersPage 
+    diceResult={diceResult} 
+    players={players} 
+    onAddPlayer={onAddPlayer} 
+    onPlayerBet={onBet}
+    onPlayerDeposit={onDeposit}
+  />
 }
 
 const zhuangjia = document.getElementById('zhuangjia')!;

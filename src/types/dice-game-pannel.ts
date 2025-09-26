@@ -241,10 +241,42 @@ export class DiceGamePannel {
     );
     
     if (player) {
+      // 计算当前玩家总下注金额
+      const totalBetAmount = player.gambles.reduce((sum, g) => sum + g.bet, 0);
+      
+      // 检查玩家余额是否足够
+      if (player.money - totalBetAmount - gamble.bet < 0) {
+        console.error(`玩家${player.name}余额不足，无法下注`);
+        return false;
+      }
+      
       player.onAddGamble(gamble);
+      return true;
     } else {
       console.error(`找不到ID为${id}的玩家，当前玩家列表:`, 
         this.players.map(p => ({id: p.id, name: p.name})));
+      return false;
+    }
+  }
+  
+  // 处理玩家注资
+  onDeposit(player_id: string | number, amount: number) {
+    // 确保player_id是数字类型
+    const id = typeof player_id === 'string' ? parseInt(player_id) : player_id;
+    
+    // 严格匹配玩家ID，确保类型一致
+    let player = this.players.find((player: Player) => 
+      player.id !== undefined && Number(player.id) === Number(id)
+    );
+    
+    if (player) {
+      // 增加玩家资金
+      player.money += amount;
+      console.log(`玩家${player.name}成功注资${amount}元，当前余额：${player.money}元`);
+      return true;
+    } else {
+      console.error(`找不到ID为${id}的玩家，无法注资`);
+      return false;
     }
   }
 }
