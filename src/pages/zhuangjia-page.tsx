@@ -149,14 +149,23 @@ export function ZhuangjiaPage(props: any) {
     return styles.rollButton;
   };
 
-  // 模拟历史记录数据
-  const historyData = [
-    { round: '第10局', result: '3, 5, 6' },
-    { round: '第9局', result: '1, 2, 3' },
-    { round: '第8局', result: '6, 6, 4' },
-    { round: '第7局', result: '2, 3, 5' },
-    { round: '第6局', result: '1, 1, 1' },
-  ];
+  // 获取所有玩家的历史记录
+  const getAllHistoryData = () => {
+    if (!props.players || props.players.length === 0) return [];
+    
+    // 收集所有玩家的历史记录
+    const allHistory = props.players.flatMap((player:any) => 
+      player.history.map((history:any) => ({
+        ...history,
+        playerName: player.name
+      }))
+    );
+    
+    // 按回合排序
+    return allHistory.sort((a:any, b:any) => b.round - a.round);
+  };
+
+  const historyData = getAllHistoryData();
 
   // 获取庄家资金
   const zhuangjiaMoney = props.diceResult?.money || 200000;
@@ -193,12 +202,28 @@ export function ZhuangjiaPage(props: any) {
       <div style={styles.historySection}>
         <h3 style={styles.historyTitle}>历史记录</h3>
         <ul style={styles.historyList}>
-          {historyData.map((item, index) => (
-            <li key={index} style={styles.historyItem}>
-              <span style={styles.historyRound}>{item.round}</span>
-              <span style={styles.historyResult}>{item.result}</span>
-            </li>
-          ))}
+          {historyData.map((item:any, index:number) => {
+            const profitColor = item.profit >= 0 ? '#4CAF50' : '#f44336';
+            return (
+              <li key={index} style={styles.historyItem}>
+                <div>
+                  <div style={{ fontWeight: 'bold' }}>第{item.round}局 - {item.playerName}</div>
+                  <div style={{ fontSize: '12px', color: '#666' }}>
+                    骰子: {item.diceResult?.values.join(', ')} (和: {item.diceResult?.sum})
+                  </div>
+                  <div style={{ fontSize: '12px' }}>
+                    投注: {item.gambles.map(g => g.name).join(', ')}
+                  </div>
+                </div>
+                <span style={{ 
+                  color: profitColor,
+                  fontWeight: 'bold'
+                }}>
+                  {item.profit >= 0 ? '+' : ''}{item.profit.toLocaleString()}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>
