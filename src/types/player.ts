@@ -143,15 +143,25 @@ export class Player{
   id?: number;
   money: number;
   gambles: any[] = [];
-  constructor(name:string, money:number, id?:number, gambles?: any[]){
+  lastRoundGambles: any[] = []; // 存储上局的投注结果
+  lastRoundProfit: number = 0; // 存储上局的盈亏
+  constructor(name:string, money:number, id?:number, gambles?: any[], lastRoundGambles?: any[], lastRoundProfit?: number){
     this.name = name;
     this.money = money;
     this.gambles = gambles || [];
+    this.lastRoundGambles = lastRoundGambles || [];
+    this.lastRoundProfit = lastRoundProfit || 0;
   }
   onAddGamble(gamble: any) {
     this.gambles.push(gamble);
   }
   clearGambles() {
+    // 在清空当前下注之前，保存上局结果
+    this.lastRoundGambles = [...this.gambles];
     this.gambles = [];
+  }
+  // 设置上局盈亏
+  setLastRoundProfit(profit: number) {
+    this.lastRoundProfit = profit;
   }
 }

@@ -276,6 +276,8 @@ export default function PlayersPage(props: any) {
                   name={player.name}
                   money={player.money}
                   gambles={player.gambles}
+                  lastRoundGambles={player.lastRoundGambles}
+                  lastRoundProfit={player.lastRoundProfit}
                   isEven={index % 2 === 0}
                   onPlayerBet={handlePlayerBet}
                 />
@@ -330,12 +332,49 @@ function PlayerTr(props: any) {
       <td style={{ ...styles.tableCell, ...styles.moneyCell }}>
         ¥{(props.money - totalBetAmount).toLocaleString()}
       </td>
-      <td>
-        <ul>
-          <li>下注: <span>大</span>，结果: <span>小</span>，输: <span>100</span></li>
-          <li>下注: <span>对子</span>，结果: <span>对2</span>，赢: <span>400</span></li>
-        </ul>
-        局面: 赢<span>300</span>
+      <td style={styles.tableCell}>
+        {props.lastRoundGambles && props.lastRoundGambles.length > 0 ? (
+          <div>
+            <ul style={{ padding: '0 0 0 20px', margin: '0' }}>
+              {props.lastRoundGambles.map((gamble: any, index: number) => {
+                const isWin = gamble.result === 'win';
+                const profitText = isWin ? 
+                  `赢: ¥${gamble.profit.toLocaleString()}` : 
+                  `输: ¥${Math.abs(gamble.profit).toLocaleString()}`;
+                
+                return (
+                  <li key={index} style={{ marginBottom: '5px' }}>
+                    下注: <span style={{ fontWeight: 'bold' }}>{gamble.name}</span>，
+                    {gamble.diceResult && (
+                      <span>
+                        结果: <span style={{ fontWeight: 'bold' }}>
+                          {gamble.diceResult.values.join(',')}
+                          (和:{gamble.diceResult.sum})
+                        </span>，
+                      </span>
+                    )}
+                    <span style={{ 
+                      color: isWin ? '#4CAF50' : '#f44336',
+                      fontWeight: 'bold'
+                    }}>
+                      {profitText}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <div style={{ 
+              marginTop: '8px', 
+              fontWeight: 'bold',
+              color: props.lastRoundProfit >= 0 ? '#4CAF50' : '#f44336'
+            }}>
+              局面: {props.lastRoundProfit >= 0 ? '赢' : '输'}
+              <span>¥{Math.abs(props.lastRoundProfit).toLocaleString()}</span>
+            </div>
+          </div>
+        ) : (
+          <span style={{ color: '#757575', fontStyle: 'italic' }}>无上局记录</span>
+        )}
       </td>
       <td style={styles.tableCell}>
         {gambles.length > 0 ? (

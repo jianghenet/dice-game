@@ -54,9 +54,10 @@ export class DiceGamePannel {
     this.setGameState('betting');
   }
 
-  // 清空所有玩家的下注记录
+  // 清空所有玩家的下注记录，但保留上局结果
   clearAllPlayerGambles() {
     this.players.forEach(player => {
+      // clearGambles方法会自动保存上局结果
       player.clearGambles();
     });
   }
@@ -83,9 +84,18 @@ export class DiceGamePannel {
     const diceValues = value.rolls.map(roll => roll.value);
     
     return players.map(player => {
-      const updatedPlayer = new Player(player.name, player.money, player.id, player.gambles);
+      const updatedPlayer = new Player(
+        player.name, 
+        player.money, 
+        player.id, 
+        player.gambles,
+        player.lastRoundGambles,
+        player.lastRoundProfit
+      );
       
       // 处理每个玩家的所有投注
+      let totalProfit = 0; // 记录本局总盈亏
+      
       if (updatedPlayer.gambles && updatedPlayer.gambles.length > 0) {
         updatedPlayer.gambles = updatedPlayer.gambles.map(gamble => {
           // 根据不同的投注规则判断输赢
@@ -144,23 +154,41 @@ export class DiceGamePannel {
           // 更新投注结果和玩家资金
           const result = isWin ? 'win' : 'lose';
           
+          // 计算本次投注的盈亏
+          let profit = 0;
           if (isWin) {
             // 赢钱 = 下注金额 * 赔率
-            updatedPlayer.money += gamble.bet * gamble.odds;
+            profit = gamble.bet * gamble.odds;
+            updatedPlayer.money += profit;
             // 庄家输钱
-            this.updateZhuangjiaMoney(-gamble.bet * gamble.odds);
+            this.updateZhuangjiaMoney(-profit);
           } else {
             // 输钱 = 下注金额
+            profit = -gamble.bet;
             updatedPlayer.money -= gamble.bet;
             // 庄家赢钱
             this.updateZhuangjiaMoney(gamble.bet);
           }
           
+          // 累计总盈亏
+          totalProfit += profit;
+          
+          // 添加骰子结果信息
+          const diceResult = {
+            sum: diceSum,
+            values: [...diceValues]
+          };
+          
           return {
             ...gamble,
-            result: result
+            result: result,
+            profit: profit,
+            diceResult: diceResult
           };
         });
+        
+        // 设置本局总盈亏
+        updatedPlayer.setLastRoundProfit(totalProfit);
       }
       
       return updatedPlayer;
