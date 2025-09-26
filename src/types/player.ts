@@ -151,6 +151,7 @@ export class Player{
     this.gambles = gambles || [];
     this.lastRoundGambles = lastRoundGambles || [];
     this.lastRoundProfit = lastRoundProfit || 0;
+    this.id = id;
   }
   onAddGamble(gamble: any) {
     this.gambles.push(gamble);

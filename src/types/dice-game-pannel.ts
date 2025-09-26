@@ -54,6 +54,8 @@ export class DiceGamePannel {
     
     // 计算玩家结果
     const updatedPlayers = this.calcPlayers(value, this.players);
+    
+    // 保留原始玩家ID和顺序
     this.players = updatedPlayers;
     
     // 计算庄家结果
@@ -62,7 +64,7 @@ export class DiceGamePannel {
     // 通知所有回调
     if (this.callBacks.diceResult) this.callBacks.diceResult(diceResult);
     if (this.callBacks.zhuangjia) this.callBacks.zhuangjia(zhuangjiaResult);
-    if (this.callBacks.players) this.callBacks.players(updatedPlayers);
+    if (this.callBacks.players) this.callBacks.players(this.players);
     
     // 清空所有玩家的下注记录
     this.clearAllPlayerGambles();
@@ -215,11 +217,17 @@ export class DiceGamePannel {
   onBet(player_id: string | number, gamble: any) {
     // 确保player_id是数字类型
     const id = typeof player_id === 'string' ? parseInt(player_id) : player_id;
-    let player = this.players.find((player: Player) => player.id === id);
+    
+    // 严格匹配玩家ID，确保类型一致
+    let player = this.players.find((player: Player) => 
+      player.id !== undefined && Number(player.id) === Number(id)
+    );
+    
     if (player) {
       player.onAddGamble(gamble);
     } else {
-      console.error(`找不到ID为${id}的玩家`);
+      console.error(`找不到ID为${id}的玩家，当前玩家列表:`, 
+        this.players.map(p => ({id: p.id, name: p.name})));
     }
   }
 }
