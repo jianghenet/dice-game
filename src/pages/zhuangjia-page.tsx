@@ -158,6 +158,9 @@ export function ZhuangjiaPage(props: any) {
     { round: '第6局', result: '1, 1, 1' },
   ];
 
+  // 获取庄家资金
+  const zhuangjiaMoney = props.diceResult?.money || 200000;
+
   return (
     <div style={styles.container}>
       <div style={styles.header}>
@@ -168,7 +171,7 @@ export function ZhuangjiaPage(props: any) {
       <div style={styles.infoCard}>
         <div style={styles.infoTitle}>庄家资金</div>
         <div>
-          <span style={styles.moneyValue}>200,000</span>
+          <span style={styles.moneyValue}>{zhuangjiaMoney.toLocaleString()}</span>
           <span style={styles.moneyUnit}>元</span>
         </div>
       </div>

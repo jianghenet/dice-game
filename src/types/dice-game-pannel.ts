@@ -3,12 +3,17 @@ import { Player } from "./player";
 export class DiceGamePannel {
   players: Player[] = [];
   callBacks: any = {};
-  zhuangjia: any = {};
+  zhuangjia: any = {
+    money: 200000 // 初始化庄家资金
+  };
   gameState: string = 'betting';
   constructor() {
     this.players = [];
     this.callBacks = {};
     this.gameState = 'betting';
+    this.zhuangjia = {
+      money: 200000 // 初始化庄家资金
+    };
   }
 
   setGameState(state: string) {
@@ -52,6 +57,11 @@ export class DiceGamePannel {
       ...this.zhuangjia,
       diceValue: value
     };
+  }
+
+  // 更新庄家资金
+  updateZhuangjiaMoney(amount: number) {
+    this.zhuangjia.money += amount;
   }
 
   calcPlayers(value: DiceResultType, players: Player[]): Player[] {
@@ -127,9 +137,13 @@ export class DiceGamePannel {
           if (isWin) {
             // 赢钱 = 下注金额 * 赔率
             updatedPlayer.money += gamble.bet * gamble.odds;
+            // 庄家输钱
+            this.updateZhuangjiaMoney(-gamble.bet * gamble.odds);
           } else {
             // 输钱 = 下注金额
             updatedPlayer.money -= gamble.bet;
+            // 庄家赢钱
+            this.updateZhuangjiaMoney(gamble.bet);
           }
           
           return {

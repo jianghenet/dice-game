@@ -18,7 +18,12 @@ function Zhuangjia() {
   const [gameState, setGameState]=useState<string>(diceGamePannel.gameState);
 
   diceGamePannel.onDiceRolled('zhuangjia', (value: any) => {
-    setDiceResult(value);
+    // 将庄家资金添加到结果中
+    const resultWithMoney = {
+      ...value,
+      money: diceGamePannel.zhuangjia.money
+    };
+    setDiceResult(resultWithMoney);
     setGameState('betting');
   });
 
