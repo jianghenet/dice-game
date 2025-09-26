@@ -238,7 +238,9 @@ export default function PlayersPage(props: any) {
 
   // 处理玩家下注
   const handlePlayerBet = (playerId: number, gamble: Gamble) => {
-    props.onPlayerBet(playerId, gamble);
+    if (props.onPlayerBet) {
+      props.onPlayerBet(playerId, gamble);
+    }
   }
 
   useEffect(() => {
@@ -393,8 +395,10 @@ function PlayerTr(props: any) {
     </tr>
     {showBetForm && (
       <tr>
-        <td colSpan={4} style={{padding: 0}}>
+        <td colSpan={5} style={{padding: 0}}>
           <BetForm 
+            id={props.id}
+            money={props.money}
             onPlayerBet={handleBetSubmit}
             onClose={handleCloseBetForm}
           />
@@ -451,6 +455,7 @@ function BetForm(props: any) {
     }
 
     // 关闭表单
+    props.onClose();
     setSelectedRule(null);
     setBetAmount(100);
   };

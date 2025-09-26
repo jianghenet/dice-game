@@ -21,7 +21,24 @@ export class DiceGamePannel {
   }
 
   onAddPlayer(player: any) {
-    player.id = this.players.length + 1;
+    // 确保player是Player类的实例，如果不是则创建新实例
+    if (!(player instanceof Player)) {
+      player = new Player(
+        player.name || '未知玩家',
+        player.money || 1000,
+        this.players.length + 1
+      );
+    }
+    // 确保player有id
+    if (!player.id) {
+      player.id = this.players.length + 1;
+    }
+    // 确保player有onAddGamble方法
+    if (typeof player.onAddGamble !== 'function') {
+      player.onAddGamble = function(gamble: any) {
+        this.gambles.push(gamble);
+      };
+    }
     this.players.push(player);
   }
   onRemovePlayer(id: number) {
@@ -196,9 +213,13 @@ export class DiceGamePannel {
   }
 
   onBet(player_id: string | number, gamble: any) {
-    let player = this.players.find((player: Player) => player.id === player_id);
+    // 确保player_id是数字类型
+    const id = typeof player_id === 'string' ? parseInt(player_id) : player_id;
+    let player = this.players.find((player: Player) => player.id === id);
     if (player) {
       player.onAddGamble(gamble);
+    } else {
+      console.error(`找不到ID为${id}的玩家`);
     }
   }
 }
