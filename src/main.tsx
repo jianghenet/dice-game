@@ -7,11 +7,12 @@ import { DiceResultPage } from './pages/dice-result-page';
 import PlayersPage from './pages/players-page';
 import  { DiceGamePannel, type DiceResultType } from './types/dice-game-pannel';
 import type { Gamble } from './types/player';
+import { keepSession, restoreFromSession } from './types/keep-session';
 
 
 const BoxSizeScale = 8;
 
-const diceGamePannel: DiceGamePannel = new DiceGamePannel();
+const diceGamePannel: DiceGamePannel = restoreFromSession() || new DiceGamePannel();
 
 function Zhuangjia() {
   const [diceResult, setDiceResult] = useState<any>(null);
@@ -54,16 +55,22 @@ function Players() {
   const onAddPlayer = (player: any) => {
     diceGamePannel.onAddPlayer(player);
     setPlayers(diceGamePannel.players);
+    // 新增用户时保存游戏状态
+    keepSession(diceGamePannel);
   }
 
   const onBet=(player_id:string|number, gamble:Gamble)=>{
     diceGamePannel.onBet(player_id, gamble);
     setPlayers(diceGamePannel.players);
+    // 玩家投注时保存游戏状态
+    keepSession(diceGamePannel);
   }
   
   const onDeposit=(player_id:string|number, amount:number)=>{
     diceGamePannel.onDeposit(player_id, amount);
     setPlayers([...diceGamePannel.players]); // 创建新数组以确保状态更新
+    // 玩家注资时保存游戏状态
+    keepSession(diceGamePannel);
   }
 
   return <PlayersPage 
@@ -136,4 +143,6 @@ diceBox.init().then(async (_world: any) => {
 
 diceBox.onRollComplete = (rollResult: DiceResultType[]) => {
   diceGamePannel.onRollComplete(rollResult[0]);
+  // 投掷结果出来后保存游戏状态
+  keepSession(diceGamePannel);
 };

@@ -8,6 +8,16 @@ export class DiceGamePannel {
   };
   gameState: string = 'betting';
   private currentRound: number = 1;
+  
+  // 获取当前回合数
+  getCurrentRound(): number {
+    return this.currentRound;
+  }
+  
+  // 设置当前回合数
+  setCurrentRound(round: number): void {
+    this.currentRound = round;
+  }
   constructor() {
     this.players = [];
     this.callBacks = {};
