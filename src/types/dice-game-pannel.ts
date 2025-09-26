@@ -47,8 +47,18 @@ export class DiceGamePannel {
     if (this.callBacks.zhuangjia) this.callBacks.zhuangjia(zhuangjiaResult);
     if (this.callBacks.players) this.callBacks.players(updatedPlayers);
     
+    // 清空所有玩家的下注记录
+    this.clearAllPlayerGambles();
+    
     // 重置游戏状态
     this.setGameState('betting');
+  }
+
+  // 清空所有玩家的下注记录
+  clearAllPlayerGambles() {
+    this.players.forEach(player => {
+      player.clearGambles();
+    });
   }
 
   calcZhuangjiaResult(value: DiceResultType) {
