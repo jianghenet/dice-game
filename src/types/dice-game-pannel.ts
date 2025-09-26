@@ -7,6 +7,7 @@ export class DiceGamePannel {
     money: 200000 // 初始化庄家资金
   };
   gameState: string = 'betting';
+  private currentRound: number = 1;
   constructor() {
     this.players = [];
     this.callBacks = {};
@@ -51,9 +52,24 @@ export class DiceGamePannel {
   onRollComplete(value: DiceResultType) {
     // 计算骰子总点数
     const diceResult = value;
+    const diceSum = value.rolls.reduce((sum, roll) => sum + roll.value, 0);
+    const diceValues = value.rolls.map(roll => roll.value);
     
     // 计算玩家结果
     const updatedPlayers = this.calcPlayers(value, this.players);
+    
+    // 更新玩家历史记录
+    updatedPlayers.forEach(player => {
+      player.history.push({
+        round: this.currentRound,
+        gambles: [...player.lastRoundGambles],
+        profit: player.lastRoundProfit,
+        diceResult: {
+          sum: diceSum,
+          values: [...diceValues]
+        }
+      });
+    });
     
     // 保留原始玩家ID和顺序
     this.players = updatedPlayers;
@@ -69,8 +85,9 @@ export class DiceGamePannel {
     // 清空所有玩家的下注记录
     this.clearAllPlayerGambles();
     
-    // 重置游戏状态
+    // 重置游戏状态并增加回合数
     this.setGameState('betting');
+    this.currentRound++;
   }
 
   // 清空所有玩家的下注记录，但保留上局结果

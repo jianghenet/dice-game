@@ -145,6 +145,16 @@ export class Player{
   gambles: any[] = [];
   lastRoundGambles: any[] = []; // 存储上局的投注结果
   lastRoundProfit: number = 0; // 存储上局的盈亏
+  history: {
+    round: number;
+    gambles: any[];
+    profit: number;
+    diceResult?: {
+      sum: number;
+      values: number[];
+    };
+  }[] = []; // 存储历史记录
+  
   constructor(name:string, money:number, id?:number, gambles?: any[], lastRoundGambles?: any[], lastRoundProfit?: number){
     this.name = name;
     this.money = money;
