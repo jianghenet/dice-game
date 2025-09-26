@@ -261,6 +261,7 @@ export default function PlayersPage(props: any) {
           <tr>
             <th style={styles.tableHeaderCell}>玩家</th>
             <th style={styles.tableHeaderCell}>总资金</th>
+            <th style={styles.tableHeaderCell}>上局结果</th>
             <th style={styles.tableHeaderCell}>本局玩法</th>
             <th style={styles.tableHeaderCell}>操作</th>
           </tr>
@@ -320,7 +321,7 @@ function PlayerTr(props: any) {
   };
 
   // 计算当前玩家总下注金额
-  const totalBetAmount = gambles.reduce((sum, gamble) => sum + gamble.bet, 0);
+  const totalBetAmount = gambles.reduce((sum:number, gamble:any) => sum + gamble.bet, 0);
 
   return (
     <>
@@ -329,10 +330,17 @@ function PlayerTr(props: any) {
       <td style={{ ...styles.tableCell, ...styles.moneyCell }}>
         ¥{(props.money - totalBetAmount).toLocaleString()}
       </td>
+      <td>
+        <ul>
+          <li>下注: <span>大</span>，结果: <span>小</span>，输: <span>100</span></li>
+          <li>下注: <span>对子</span>，结果: <span>对2</span>，赢: <span>400</span></li>
+        </ul>
+        局面: 赢<span>300</span>
+      </td>
       <td style={styles.tableCell}>
         {gambles.length > 0 ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            {gambles.map((gamble, index) => (
+            {gambles.map((gamble:any, index:number) => (
               <span key={index} style={styles.gambleTag}>
                 {gamble.name}: ¥{gamble.bet}
               </span>
