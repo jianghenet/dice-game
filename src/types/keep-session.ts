@@ -49,18 +49,22 @@ export const restoreFromSession = () => {
             
             // 恢复玩家数据
             gamePannel.players = game.players.map((player: any) => { 
+                const lastRoundGambles: Player["lastRoundGambles"] = player.lastRoundGambles || [];
                 const restoredPlayer = new Player(
                     player.name, 
                     player.money,  
                     player.id,
                     player.gambles || [], // 恢复当前投注
-                    player.lastRoundGambles || [], 
-                    player.lastRoundProfit || 0
+                    lastRoundGambles,
+                    lastRoundGambles.length > 0 ? player.lastRoundProfit || 0 : 0
                 );
                 
                 // 恢复历史记录
                 if (player.history && Array.isArray(player.history)) {
-                    restoredPlayer.history = player.history;
+                    restoredPlayer.history = player.history.map((entry: Player["history"][number]) => {
+                        const gambles = Array.isArray(entry.gambles) ? entry.gambles : [];
+                        return gambles.length > 0 ? entry : { ...entry, gambles, profit: 0 };
+                    });
                 }
                 
                 return restoredPlayer;

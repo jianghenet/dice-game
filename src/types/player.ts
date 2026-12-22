@@ -147,6 +147,7 @@ export class Player{
   lastRoundProfit: number = 0; // 存储上局的盈亏
   history: {
     round: number;
+    timestamp?: number;
     gambles: any[];
     profit: number;
     diceResult?: {

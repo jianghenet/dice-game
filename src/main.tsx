@@ -1,39 +1,157 @@
-import { StrictMode, useState } from 'react'
+import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import DiceBox from "@3d-dice/dice-box";
 import { ZhuangjiaPage } from './pages/zhuangjia-page';
-import { DiceResultPage } from './pages/dice-result-page';
+import { DiceResultPage, RESULT_DISPLAY_SECONDS } from './pages/dice-result-page';
 import PlayersPage from './pages/players-page';
 import  { DiceGamePannel, type DiceResultType } from './types/dice-game-pannel';
-import type { Gamble } from './types/player';
+import type { Gamble, Player } from './types/player';
 import { keepSession, restoreFromSession } from './types/keep-session';
 
 
 const BoxSizeScale = 8;
+const COUNTDOWN_SECONDS = 20;
+const BET_CLOSED_SECONDS = 3;
+const RESULT_DISPLAY_DURATION = RESULT_DISPLAY_SECONDS * 1000;
 
 const diceGamePannel: DiceGamePannel = restoreFromSession() || new DiceGamePannel();
+if (diceGamePannel.gameState !== 'betting') {
+  diceGamePannel.setGameState('betting');
+}
 
 function Zhuangjia() {
   const [diceResult, setDiceResult] = useState<any>(null);
+  const [tablePlayers, setTablePlayers] = useState<Player[]>(() => [...diceGamePannel.players]);
   const [gameState, setGameState]=useState<string>(diceGamePannel.gameState);
+  const [countdown, setCountdown] = useState<number>(COUNTDOWN_SECONDS);
+  const [isCountdownVisible, setIsCountdownVisible] = useState(
+    diceGamePannel.gameState === 'betting'
+  );
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const nextRoundTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const countdownRef = useRef<number>(COUNTDOWN_SECONDS);
+  const openBetFormsRef = useRef(new Set<number>());
+  diceGamePannel.onTablePlayersChange(setTablePlayers);
+
+  const stopTimer = () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  const startBettingTimer = () => {
+    if (
+      timerRef.current
+      || openBetFormsRef.current.size > 0
+      || diceGamePannel.gameState !== 'betting'
+    ) {
+      return;
+    }
+
+    timerRef.current = setInterval(() => {
+      countdownRef.current -= 1;
+      setCountdown(countdownRef.current);
+      
+      if (countdownRef.current <= 0) {
+        stopTimer();
+        if (diceGamePannel.gameState === 'betting') {
+          diceGamePannel.setGameState('closing');
+          setGameState('closing');
+          countdownRef.current = BET_CLOSED_SECONDS;
+          setCountdown(BET_CLOSED_SECONDS);
+          timerRef.current = setInterval(() => {
+            countdownRef.current -= 1;
+            setCountdown(countdownRef.current);
+
+            if (countdownRef.current <= 0) {
+              stopTimer();
+              setIsCountdownVisible(false);
+              rollDice();
+            }
+          }, 1000);
+        }
+      }
+    }, 1000);
+  };
+
+  const startTimer = () => {
+    if (nextRoundTimeoutRef.current) {
+      clearTimeout(nextRoundTimeoutRef.current);
+      nextRoundTimeoutRef.current = null;
+    }
+    stopTimer();
+    diceGamePannel.setGameState('betting');
+    setGameState('betting');
+    setIsCountdownVisible(true);
+    countdownRef.current = COUNTDOWN_SECONDS;
+    setCountdown(COUNTDOWN_SECONDS);
+    startBettingTimer();
+  };
+
+  const startNextRound = () => {
+    nextRoundTimeoutRef.current = null;
+    diceGamePannel.clearDiceResult();
+    diceBox.clear();
+    startTimer();
+  };
+
+  const scheduleNextRound = () => {
+    nextRoundTimeoutRef.current = setTimeout(startNextRound, RESULT_DISPLAY_DURATION);
+  };
 
   diceGamePannel.onDiceRolled('zhuangjia', (value: any) => {
-    // 将庄家资金添加到结果中
     const resultWithMoney = {
       ...value,
       money: diceGamePannel.zhuangjia.money
     };
     setDiceResult(resultWithMoney);
-    setGameState('betting');
+    setGameState('result');
+    setIsCountdownVisible(false);
+    scheduleNextRound();
+  });
+
+  diceGamePannel.onBetModalChange((playerId, isOpen) => {
+    if (isOpen) {
+      openBetFormsRef.current.add(playerId);
+      stopTimer();
+      return;
+    }
+
+    openBetFormsRef.current.delete(playerId);
+    if (openBetFormsRef.current.size === 0) {
+      startBettingTimer();
+    }
   });
 
   const onRollDice = ()=>{
+    if (diceGamePannel.gameState !== 'betting' || openBetFormsRef.current.size > 0) return;
+    stopTimer();
+    setIsCountdownVisible(false);
     rollDice();
     setGameState('rolling');
-  }
+  };
 
-  return <ZhuangjiaPage diceResult={diceResult} gameState={gameState} rollDice={onRollDice} />
+  // In-progress rolls/results are not restored, so resume with a fresh betting round.
+  useEffect(() => {
+    startTimer();
+    return () => {
+      stopTimer();
+      if (nextRoundTimeoutRef.current) {
+        clearTimeout(nextRoundTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  return <ZhuangjiaPage 
+    diceResult={diceResult} 
+    players={tablePlayers}
+    gameState={gameState} 
+    countdown={countdown} 
+    isCountdownVisible={isCountdownVisible}
+    rollDice={onRollDice} 
+  />
 }
 
 function DiceResult() {
@@ -47,6 +165,8 @@ function DiceResult() {
 function Players() {
   const [diceResult, setDiceResult] = useState<any>(null);
   const [players, setPlayers]=useState<any[]>(diceGamePannel.players);
+  const [gameState, setGameState] = useState<string>(diceGamePannel.gameState);
+  diceGamePannel.onDiceRolled('gameState', setGameState);
   diceGamePannel.onDiceRolled('players', (value: any) => {
     setDiceResult(value);
     setPlayers(diceGamePannel.players);
@@ -60,7 +180,7 @@ function Players() {
   }
 
   const onBet=(player_id:string|number, gamble:Gamble)=>{
-    diceGamePannel.onBet(player_id, gamble);
+    if (!diceGamePannel.onBet(player_id, gamble)) return;
     setPlayers(diceGamePannel.players);
     // 玩家投注时保存游戏状态
     keepSession(diceGamePannel);
@@ -76,9 +196,13 @@ function Players() {
   return <PlayersPage 
     diceResult={diceResult} 
     players={players} 
+    gameState={gameState}
     onAddPlayer={onAddPlayer} 
     onPlayerBet={onBet}
     onPlayerDeposit={onDeposit}
+    onBetModalChange={(playerId: number, isOpen: boolean) =>
+      diceGamePannel.notifyBetModalChange(playerId, isOpen)
+    }
   />
 }
 
@@ -106,13 +230,10 @@ createRoot(players).render(
 
 const diceBox = new DiceBox({
   assetPath: "assets/",
-  origin: "https://unpkg.com/@3d-dice/dice-box@1.1.3/dist/",
-  container: "#dice-table",
+  origin: `${window.location.origin}/`,
+  container: "#dice-play-area",
   theme: "diceOfRolling",
   themeColor: "#ad0079",
-  externalThemes: {
-    diceOfRolling: "https://www.unpkg.com/@3d-dice/theme-dice-of-rolling@0.2.1",
-  },
   offscreen: true,
   scale: BoxSizeScale,
   // physics settings that must be set - defaults are buggy
@@ -131,14 +252,14 @@ const diceBox = new DiceBox({
 
 // 骰子动画和结果展示
 function rollDice(){
-  if (diceGamePannel.gameState !== 'betting') return;
+  if (diceGamePannel.gameState !== 'betting' && diceGamePannel.gameState !== 'closing') return;
 
   diceGamePannel.setGameState('rolling');
   diceBox.roll(["3d6"]);
 }
 
 diceBox.init().then(async (_world: any) => {
-  rollDice();
+  // 电子荷官系统接管投掷节奏，不再自动开局
 });
 
 diceBox.onRollComplete = (rollResult: DiceResultType[]) => {

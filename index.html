@@ -1,15 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 
 <head>
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="/vite.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>掷色子游戏</title>
+  <title>趣味骰子游戏</title>
 
-  <script src="https://cdn.babylonjs.com/babylon.js"></script>
-  <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
-  <script src="https://cdn.babylonjs.com/materialsLibrary/babylon.waterMaterial.min.js"></script>
   <style>
     * {
       margin: 0;
@@ -22,100 +19,1496 @@
       height: 100%;
       overflow: hidden;
       font-family: 'Microsoft YaHei', Arial, sans-serif;
+      color: #172033;
+      background: #101827;
     }
     
     #root {
       width: 100%;
       height: 100vh;
       display: flex;
-      background-color: #f5f5f5;
-    }
-    
-    #zhuangjia {
-      flex: 2;
-      background-color: #e8f4fc;
-      padding: 20px;
-      border-right: 1px solid #ddd;
-      box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
-      overflow-y: auto;
+      background:
+        radial-gradient(ellipse at 60% 20%, rgba(35, 75, 67, 0.3), transparent 45%),
+        #101827;
     }
     
     #game {
+      position: relative;
       flex: 4;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       align-items: center;
-      background-color: #f9f9f9;
-      padding: 0px 20px 20px 20px;
+      background:
+        radial-gradient(ellipse at center, rgba(38, 72, 67, 0.2), transparent 68%),
+        linear-gradient(145deg, #152235, #101827);
+      padding: 24px 30px 30px;
+    }
+
+    #dice-stage {
+      position: relative;
+      flex: 1 1 0;
+      width: min(100%, clamp(1100px, 85vw, 1600px));
+      max-width: 100%;
+      height: auto;
+      max-height: min(680px, 58vh);
+      min-height: 260px;
+      padding: 13px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(231, 197, 119, 0.75);
+      border-radius: 23px;
+      background: linear-gradient(145deg, #94743a, #d0ad60 28%, #775b2d 80%, #d0ad60);
+      box-shadow:
+        0 22px 54px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(255, 246, 209, 0.6);
+    }
+
+    #game-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .table-scene {
+      position: absolute;
+      inset: 4%;
+      color: #f5f0e2;
+      pointer-events: none;
+    }
+
+    .table-scene-arcs {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .table-scene-arcs path {
+      fill: none;
+      stroke: rgba(243, 211, 126, 0.44);
+      stroke-width: 1.25;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .table-scene-arcs .outer-table-surface {
+      fill: rgba(90, 145, 105, 0.34);
+      stroke: none;
+    }
+
+    .table-scene-arcs .inner-arc {
+      stroke: rgba(243, 211, 126, 0.34);
+    }
+
+    .table-scene-dealer {
+      position: absolute;
+      top: 4%;
+      left: 50%;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transform: translateX(-50%);
+    }
+
+    .table-scene-dealer-avatar {
+      width: clamp(48px, 4.5vw, 82px);
+      height: clamp(48px, 4.5vw, 82px);
+      padding: 3px;
+      overflow: hidden;
+      border: 2px solid rgba(243, 211, 126, 0.95);
+      border-radius: 50%;
+      background: rgba(13, 30, 34, 0.92);
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.38);
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .table-scene-dealer-avatar img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: 50% 24%;
+    }
+
+    .table-scene-dealer-name,
+    .table-scene-player-name,
+    .table-scene-player-bet {
+      max-width: 100%;
+      overflow: hidden;
+      border: 1px solid rgba(243, 211, 126, 0.3);
+      border-radius: 999px;
+      background: rgba(13, 30, 34, 0.82);
+      color: #f5f0e2;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .table-scene-dealer-name {
+      padding: 3px 9px;
+      font-size: 11px;
+    }
+
+    .table-scene-seats {
+      position: absolute;
+      inset: 0;
+    }
+
+    .table-scene-seat {
+      position: absolute;
+      display: flex;
+      min-width: 0;
+      width: clamp(48px, 8vw, 96px);
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-align: center;
+    }
+
+    .table-scene-player-icon {
+      width: clamp(30px, 3.2vw, 48px);
+      height: clamp(30px, 3.2vw, 48px);
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 2px solid rgba(243, 211, 126, 0.84);
+      border-radius: 50%;
+      background: linear-gradient(145deg, rgba(28, 52, 48, 0.96), rgba(13, 30, 34, 0.96));
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+      font-size: clamp(18px, 2.2vw, 30px);
+      line-height: 1;
+    }
+
+    .table-scene-player-name,
+    .table-scene-player-bet {
+      width: 100%;
+      padding: 2px 6px;
+      font-size: clamp(9px, 0.85vw, 12px);
+    }
+
+    .table-scene-player-bet {
+      border-color: rgba(243, 211, 126, 0.62);
+      color: #f3d37e;
+    }
+
+    .table-scene-empty {
+      margin: 0 auto;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(13, 30, 34, 0.68);
+      color: rgba(245, 240, 226, 0.72);
+      font-size: 12px;
+    }
+
+    .table-countdown-plaque {
+      position: absolute;
+      top: 57%;
+      left: 50%;
+      z-index: 2;
+      width: min(360px, max(240px, 36%));
+      min-height: 88px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(12px, 2vw, 22px);
+      padding: 10px clamp(18px, 2.2vw, 28px);
+      border: 1px solid rgba(226, 190, 104, 0.68);
+      border-radius: 14px 14px 26px 26px;
+      background: linear-gradient(180deg, rgba(28, 67, 55, 0.88), rgba(9, 28, 30, 0.96));
+      box-shadow: 0 12px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 246, 209, 0.13);
+      backdrop-filter: blur(7px);
+      transform: translate(-50%, -50%) perspective(780px) rotateX(24deg);
+      transform-origin: center top;
+      animation: table-plaque-settle 220ms ease-out both;
+    }
+
+    .table-countdown-plaque.is-closing {
+      border-color: rgba(255, 180, 91, 0.72);
+    }
+
+    .table-countdown-label {
+      flex: 1;
+      color: #f5f0e2;
+      font-size: clamp(15px, 1.5vw, 19px);
+      font-weight: 700;
+      line-height: 1.35;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    .table-countdown-circle {
+      width: clamp(68px, 6.8vw, 84px);
+      height: clamp(68px, 6.8vw, 84px);
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 4px solid;
+      border-radius: 50%;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22), inset 0 1px 4px rgba(0, 0, 0, 0.12);
+      transition: border-color 0.35s, background-color 0.35s;
+    }
+
+    .table-countdown-number {
+      font-size: clamp(32px, 3.4vw, 43px);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    @keyframes table-plaque-settle {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -50%) perspective(780px) rotateX(32deg) translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%) perspective(780px) rotateX(24deg) translateY(0);
+      }
+    }
+
+    #zhuangjia {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 4;
+      min-width: 0;
     }
     
     #dice-table {
+      position: relative;
       max-width: 100% !important;
-      width: 800px;
-      height: 70% !important;
-      background-color: #2a6d3c;
-      border-radius: 10px;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-      margin-bottom: 10px;
+      width: 100%;
+      height: 100% !important;
+      background-color: #1c603b;
+      border-radius: 13px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.28);
+      margin-bottom: 0;
+      overflow: hidden;
     }
 
-    #dice-table canvas{
+    #dice-play-area {
+      position: absolute;
+      inset: var(--dice-area-top, 26%) 29% var(--dice-area-bottom, 42%);
+      overflow: hidden;
+      background: linear-gradient(160deg, rgba(28, 73, 62, 0.88), rgba(8, 41, 35, 0.94));
+      box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.2), inset 0 -2px 6px rgba(0, 0, 0, 0.18);
+      clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
+    }
+
+    #dice-play-area canvas {
       width: 100%;
       height: 100%;
+      display: block;
     }
     
     #dice-result {
-      width: 100%;
-      height: 260px;
-      background-color: #fff;
-      border-radius: 8px;
+      position: absolute;
+      left: 50%;
+      top: 61%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      width: min(600px, 62%);
+      height: auto;
+      flex: none;
+      background-color: transparent;
       padding: 0px;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      box-shadow: none;
       text-align: center;
-      font-size: 24px;
+      overflow: visible;
+    }
+
+    .dice-result-card {
+      box-sizing: border-box;
+      min-height: 92px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 72px;
+      grid-template-rows: auto auto;
+      align-items: center;
+      gap: 4px 14px;
+      padding: 12px 16px;
+      border: 1px solid rgba(226, 190, 104, 0.64);
+      border-radius: 16px;
+      background: linear-gradient(120deg, rgba(13, 30, 34, 0.94), rgba(17, 48, 41, 0.94));
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(8px);
+      transform: perspective(780px) rotateX(24deg);
+      transform-origin: center top;
+      animation: dice-result-reveal 240ms ease-out both;
+    }
+
+    .dice-result-header {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .dice-result-title {
+      margin: 0;
+      color: rgba(243, 211, 126, 0.9);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+    }
+
+    .dice-result-content {
+      grid-column: 1;
+      grid-row: 2;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .dice-result-dice {
+      display: flex;
+      flex-shrink: 0;
+      gap: 6px;
+    }
+
+    .dice-result-die {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      box-sizing: border-box;
+      border: 2px solid #d4af37;
+      border-radius: 9px;
+      background: #fff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16);
+      color: #8b0000;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .dice-result-total {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .dice-result-total span {
+      color: rgba(245, 240, 226, 0.76);
+      font-size: 13px;
+    }
+
+    .dice-result-total strong {
+      color: #f3d37e;
+      font-size: 22px;
+    }
+
+    .dice-result-badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .dice-result-badge.is-big {
+      background: #e63946;
+      box-shadow: 0 2px 8px rgba(230, 57, 70, 0.5);
+    }
+
+    .dice-result-badge.is-small {
+      background: #1d3557;
+      box-shadow: 0 2px 8px rgba(29, 53, 87, 0.5);
+    }
+
+    .dice-result-countdown {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      width: 68px;
+      height: 68px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(243, 211, 126, 0.42);
+      border-radius: 17px;
+      background: rgba(243, 211, 126, 0.08);
+      box-shadow: inset 0 0 0 3px rgba(243, 211, 126, 0.035);
+    }
+
+    .dice-result-countdown-label,
+    .dice-result-countdown-unit {
+      color: rgba(245, 240, 226, 0.72);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .dice-result-countdown-number {
+      color: #f3d37e;
+      font-size: 27px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .game-dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: grid;
+      place-items: center;
+      overflow-y: auto;
+      padding: 20px;
+      background: rgba(5, 12, 16, 0.72);
+      backdrop-filter: blur(7px);
+      animation: game-dialog-backdrop-in 160ms ease-out both;
+    }
+
+    .game-dialog {
+      width: min(440px, 100%);
+      max-height: min(86vh, 760px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid rgba(226, 190, 104, 0.72);
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(24, 67, 51, 0.99), rgba(12, 30, 31, 0.99));
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 246, 209, 0.12);
+      color: #f5f0e2;
+      animation: game-dialog-reveal 180ms ease-out both;
+    }
+
+    .game-dialog--wide {
+      width: min(820px, 100%);
+    }
+
+    .game-dialog-header {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid rgba(243, 211, 126, 0.2);
+    }
+
+    .game-dialog-header h2 {
+      color: #f3d37e;
+      font-size: 21px;
+      line-height: 1.3;
+    }
+
+    .game-dialog-header p {
+      margin-top: 5px;
+      color: rgba(245, 240, 226, 0.68);
+      font-size: 13px;
+    }
+
+    .game-dialog-close {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      border: 1px solid rgba(243, 211, 126, 0.26);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      color: #f5f0e2;
+      font-size: 23px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .game-dialog-content {
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 24px 22px;
+    }
+
+    .game-dialog-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bet-rule-grid {
+      max-height: min(44vh, 400px);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .bet-rule-card {
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 9px;
+      padding: 13px;
+      border: 1px solid rgba(243, 211, 126, 0.22);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.055);
+      color: #f5f0e2;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .bet-rule-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(243, 211, 126, 0.62);
+      background: rgba(243, 211, 126, 0.09);
+    }
+
+    .bet-rule-card.is-selected {
+      border-color: #f3d37e;
+      background: rgba(243, 211, 126, 0.16);
+      box-shadow: inset 0 0 0 1px rgba(243, 211, 126, 0.22);
+    }
+
+    .bet-rule-name {
+      color: #f3d37e;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .bet-rule-description {
+      color: rgba(245, 240, 226, 0.72);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .bet-rule-odds {
+      align-self: flex-end;
+      color: #b6d59a;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .game-dialog-field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .game-dialog-field label {
+      color: rgba(245, 240, 226, 0.84);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .game-dialog-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid rgba(243, 211, 126, 0.3);
+      border-radius: 10px;
+      outline: none;
+      background: rgba(7, 22, 21, 0.72);
+      color: #fff8df;
+      font: inherit;
+    }
+
+    .game-dialog-input:focus {
+      border-color: #f3d37e;
+      box-shadow: 0 0 0 3px rgba(243, 211, 126, 0.14);
+    }
+
+    .game-dialog-input option {
+      background: #15382e;
+      color: #f5f0e2;
+    }
+
+    .game-dialog-error {
+      color: #ffb2a7;
+      font-size: 13px;
+    }
+
+    .game-dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 2px;
+      padding-top: 15px;
+      border-top: 1px solid rgba(243, 211, 126, 0.18);
+    }
+
+    .game-dialog-button {
+      min-height: 42px;
+      padding: 9px 18px;
+      border: 1px solid rgba(243, 211, 126, 0.32);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #f5f0e2;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .game-dialog-button.is-primary {
+      border-color: #e8c870;
+      background: linear-gradient(135deg, #e8c870, #bd8d37);
+      color: #19251d;
+    }
+
+    .game-dialog-button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    @keyframes dice-result-reveal {
+      from {
+        opacity: 0;
+        transform: perspective(780px) rotateX(32deg) translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: perspective(780px) rotateX(24deg) translateY(0);
+      }
+    }
+
+    @keyframes game-dialog-backdrop-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes game-dialog-reveal {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dice-result-card,
+      .game-dialog-backdrop,
+      .game-dialog,
+      .table-countdown-plaque {
+        animation: none;
+      }
+
+      .bet-rule-card {
+        transition: none;
+      }
     }
     
     #players {
       flex: 3;
-      background-color: #f0f8ff;
-      padding: 20px;
-      border-left: 1px solid #ddd;
-      box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
+      background: linear-gradient(155deg, #f8f6f0, #eeece4);
+      padding: 22px;
+      border-left: 1px solid rgba(216, 177, 91, 0.22);
+      box-shadow: -8px 0 28px rgba(3, 10, 20, 0.2);
       overflow-y: auto;
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
     }
 
-     #zhuangjia button.betting{
-        background-color: #2a6d3c;
+    #players > div > div:first-child {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #ded9cb;
+    }
+
+    #players .players-div-title {
+      color: #1d2b40;
+      font-size: 23px !important;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-right: 0 !important;
+    }
+
+    #players .player-count {
+      margin-right: 0;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #e6e2d7;
+      color: #657080;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    #players .players-panel-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    #players .players-panel-tabs {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 11px;
+      background: #e9e5d9;
+    }
+
+    #players .player-tab {
+      min-height: 34px;
+      padding: 7px 14px !important;
+      border: 0;
+      border-radius: 8px !important;
+      background: transparent;
+      color: #66716e;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #players .player-tab[aria-selected="true"] {
+      background: #fff;
+      color: #1d2b40;
+      box-shadow: 0 2px 6px rgba(29, 43, 64, 0.1);
+    }
+
+    #players .player-tab:hover {
+      filter: none !important;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    #players .player-tab[aria-selected="true"]:hover {
+      box-shadow: 0 2px 6px rgba(29, 43, 64, 0.1) !important;
+    }
+
+    #players .panel-tab-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 19px;
+      height: 19px;
+      margin-left: 6px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: rgba(29, 43, 64, 0.08);
+      font-size: 11px;
+    }
+
+    #players .players-div {
+      overflow-x: auto;
+      border-radius: 13px;
+      box-shadow: 0 8px 24px rgba(26, 34, 46, 0.1);
+    }
+
+    #players .players-history-panel {
+      min-height: 0;
+    }
+
+    #players .players-history-table-wrap {
+      height: 100%;
+      min-height: 0;
+      overflow: auto;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 6px 18px rgba(26, 34, 46, 0.08);
+    }
+
+    #players .players-history-table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: collapse;
+      background: #fff;
+    }
+
+    #players .players-history-table thead {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    #players .players-history-table th {
+      padding: 10px 13px !important;
+      color: #fff;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    #players .players-history-table td {
+      padding: 9px 13px !important;
+      border-bottom: 1px solid #eeeae1;
+      color: #34443c;
+      font-size: 13px;
+    }
+
+    #players .players-history-table tbody tr:nth-child(even) {
+      background: #faf9f5;
+    }
+
+    #players .history-sort-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 0 !important;
+      padding: 0 !important;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    #players .history-sort-button:hover {
+      filter: none !important;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    #players .history-time {
+      min-width: 150px;
+      color: #54645b !important;
+      white-space: nowrap;
+    }
+
+    #players .history-time span,
+    #players .history-dice-result span {
+      display: block;
+      margin-top: 2px;
+      color: #858b86;
+      font-size: 11px;
+    }
+
+    #players .history-bets {
+      max-width: 320px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #players .history-profit {
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    #players .history-profit.is-positive {
+      color: #26804d;
+    }
+
+    #players .history-profit.is-negative {
+      color: #c45045;
+    }
+
+    #players .players-history-empty {
+      padding: 24px !important;
+      color: #858b86 !important;
+      text-align: center;
+    }
+
+    #players table {
+      border-radius: 13px;
+      overflow: hidden;
+      box-shadow: none !important;
+      background: #fff;
+    }
+
+    #players thead {
+      background: #285d48 !important;
+    }
+
+    #players th {
+      padding: 14px 16px !important;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+    }
+
+    #players td {
+      padding: 14px 16px !important;
+      border-bottom: 1px solid #eeeae1;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    #players tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    #players tbody tr:hover {
+      background: #faf6ea !important;
+    }
+
+    #players tbody td:first-child {
+      color: #263a31;
+      font-weight: 700;
+    }
+
+    #players button {
+      min-height: 34px;
+      padding: 7px 13px !important;
+      border-radius: 8px !important;
+      font-weight: 700;
+      transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+    }
+
+    #players button:not(:disabled):hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(29, 43, 64, 0.16);
+    }
+
+    #players button:focus-visible {
+      outline: 3px solid rgba(209, 170, 83, 0.75);
+      outline-offset: 2px;
+    }
+
+    @media (min-width: 701px) {
+      #root {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) minmax(200px, 31vh);
       }
 
-      #zhuangjia button.rolling{
-        background-color: #bdbdbd;
+      #game {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+        min-height: 0;
+        justify-content: center;
+        padding: clamp(84px, 11vh, 96px) clamp(24px, 4vw, 64px) clamp(18px, 3vh, 24px);
       }
-    
-    /* 响应式设计 */
-    @media (max-width: 768px) {
+
+      #dice-stage {
+        min-height: 260px;
+      }
+
+      #dice-result {
+        font-size: 18px;
+      }
+
+      #players {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: auto;
+        min-width: 0;
+        min-height: 0;
+        border-left: 0;
+        border-top: 1px solid #d8d2c3;
+        padding: 16px 22px;
+        overflow: hidden;
+      }
+
+      #players > div {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        max-width: 1600px;
+        margin-inline: auto;
+      }
+
+      #players .players-panel-header {
+        flex: 0 0 auto;
+      }
+
+      #players .players-div,
+      #players .players-history-panel {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow: auto;
+      }
+
+      #players .players-history-table-wrap {
+        height: 100%;
+      }
+    }
+
+    @media (min-width: 701px) and (max-height: 640px) {
       #root {
+        grid-template-rows: minmax(0, 1fr) minmax(170px, 35vh);
+      }
+
+      #game {
+        padding: 88px clamp(24px, 4vw, 64px) 14px;
+      }
+
+      #dice-stage {
+        min-height: 220px;
+      }
+
+      #players {
+        padding: 8px 16px;
+      }
+
+      #players > div > div:first-child {
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+      }
+
+      #players .players-div-title {
+        font-size: 20px !important;
+      }
+
+      #players th,
+      #players td {
+        padding: 8px 12px !important;
+      }
+    }
+
+    @media (min-width: 1200px) {
+      #root {
+        width: min(100%, 2400px);
+        margin-inline: auto;
+        grid-template-columns: minmax(0, 2fr) minmax(400px, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+      }
+
+      #game {
+        grid-column: 1;
+        grid-row: 1;
+        padding: clamp(70px, 10vh, 96px) clamp(18px, 2vw, 40px) clamp(18px, 3vh, 24px);
+      }
+
+      #dice-stage {
+        width: min(100%, 1500px);
+        max-height: min(760px, 78vh);
+        min-height: 220px;
+        margin-bottom: 0;
+      }
+
+      #players {
+        grid-column: 2;
+        grid-row: 1;
+        border-top: 0;
+        border-left: 1px solid #d8d2c3;
+        border-radius: 20px 0 0 20px;
+        padding: 18px 16px;
+      }
+
+      #players > div {
+        max-width: 760px;
+      }
+
+      #players .players-div table {
+        width: 100%;
+        min-width: 0 !important;
+        table-layout: fixed;
+      }
+
+      #players .players-div th:nth-child(3),
+      #players .players-div td:nth-child(3) {
+        display: none;
+      }
+
+      #players .players-div th,
+      #players .players-div td {
+        padding: 8px 6px !important;
+        font-size: 12px;
+      }
+
+      #players .players-div th:nth-child(1),
+      #players .players-div td:nth-child(1) {
+        width: 25%;
+      }
+
+      #players .players-div th:nth-child(2),
+      #players .players-div td:nth-child(2) {
+        width: 27%;
+      }
+
+      #players .players-div th:nth-child(4),
+      #players .players-div td:nth-child(4) {
+        width: 28%;
+      }
+
+      #players .players-div th:nth-child(5),
+      #players .players-div td:nth-child(5) {
+        width: 20%;
+      }
+
+      #players .players-history-table {
+        min-width: 0 !important;
+        table-layout: fixed;
+      }
+
+      #players .players-history-table th,
+      #players .players-history-table td {
+        padding: 8px 6px !important;
+        font-size: 12px;
+      }
+
+      #players .players-history-table th:nth-child(1),
+      #players .players-history-table td:nth-child(1) {
+        width: 24%;
+      }
+
+      #players .players-history-table th:nth-child(2),
+      #players .players-history-table td:nth-child(2) {
+        width: 17%;
+      }
+
+      #players .players-history-table th:nth-child(3),
+      #players .players-history-table td:nth-child(3) {
+        width: 14%;
+      }
+
+      #players .players-history-table th:nth-child(4),
+      #players .players-history-table td:nth-child(4) {
+        width: 27%;
+      }
+
+      #players .players-history-table th:nth-child(5),
+      #players .players-history-table td:nth-child(5) {
+        width: 18%;
+      }
+
+      #players .history-time {
+        min-width: 0;
+        white-space: normal;
+      }
+    }
+
+    @media (max-width: 700px) {
+      html, body {
+        height: auto;
+        min-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      #root {
+        display: flex;
         flex-direction: column;
         height: auto;
         min-height: 100vh;
       }
-      
-      #zhuangjia, #game, #players {
+
+      #game {
+        order: -1;
         width: 100%;
         flex: none;
+        height: 58vh;
+        min-height: 420px;
+        padding: 20px 16px 22px;
       }
-      
-      #zhuangjia {
-        height: 20vh;
+
+      #dice-stage {
+        width: 100%;
+        min-height: 220px;
+        padding: 8px;
+        border-radius: 17px;
       }
-      
-      #game {
-        height: 50vh;
+
+      #dice-play-area {
+        inset: auto;
+        top: var(--dice-area-center, 59%);
+        left: 50%;
+        width: var(--dice-area-size, min(46%, 160px));
+        height: var(--dice-area-size, min(46%, 160px));
+        aspect-ratio: 1;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        clip-path: none;
       }
-      
+
+      .table-scene {
+        inset: 3%;
+      }
+
+      .table-scene-dealer {
+        top: 19%;
+      }
+
+      .table-scene-dealer-avatar {
+        width: 44px;
+        height: 44px;
+      }
+
+      .table-scene-dealer-name {
+        padding: 2px 7px;
+        font-size: 10px;
+      }
+
+      .table-scene-seats {
+        inset: 0;
+      }
+
+      .table-scene-player-icon {
+        width: 32px;
+        height: 32px;
+        font-size: 20px;
+      }
+
+      .table-scene-player-name,
+      .table-scene-player-bet {
+        padding: 2px 3px;
+        font-size: 9px;
+      }
+
+      .table-countdown-plaque {
+        top: 56%;
+        width: min(300px, calc(100% - 44px));
+        min-height: 72px;
+        gap: 10px;
+        padding: 8px 14px;
+        border-radius: 12px 12px 22px 22px;
+      }
+
+      .table-countdown-label {
+        font-size: 14px;
+      }
+
+      .table-countdown-circle {
+        width: 58px;
+        height: 58px;
+        border-width: 3px;
+      }
+
+      .table-countdown-number {
+        font-size: 29px;
+      }
+
+      #dice-result {
+        top: 65%;
+        width: min(320px, calc(100% - 24px));
+        font-size: 16px;
+      }
+
+      .dice-result-card {
+        min-height: 48px;
+        grid-template-columns: minmax(0, 1fr) 42px;
+        grid-template-rows: auto;
+        gap: 0 6px;
+        padding: 4px 8px;
+        border-radius: 14px;
+      }
+
+      .dice-result-header {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .dice-result-title {
+        font-size: 14px;
+      }
+
+      .dice-result-content {
+        grid-row: 1;
+        gap: 7px;
+      }
+
+      .dice-result-dice {
+        gap: 2px;
+      }
+
+      .dice-result-die {
+        width: 24px;
+        height: 24px;
+        border-width: 1px;
+        border-radius: 5px;
+        font-size: 16px;
+      }
+
+      .dice-result-total {
+        gap: 2px;
+      }
+
+      .dice-result-total span {
+        font-size: 9px;
+      }
+
+      .dice-result-total strong {
+        font-size: 16px;
+      }
+
+      .dice-result-badge {
+        padding: 2px 6px;
+        font-size: 10px;
+      }
+
+      .dice-result-countdown-label,
+      .dice-result-countdown-unit {
+        font-size: 8px;
+      }
+
+      .dice-result-countdown-number {
+        font-size: 18px;
+      }
+
+      .dice-result-countdown {
+        grid-row: 1;
+        width: 40px;
+        height: 38px;
+        border-radius: 11px;
+      }
+
+      .game-dialog-backdrop {
+        padding: 12px;
+      }
+
+      .game-dialog {
+        width: min(520px, 100%);
+        max-height: calc(100dvh - 24px);
+        border-radius: 18px;
+      }
+
+      .game-dialog-header {
+        padding: 16px 18px 13px;
+      }
+
+      .game-dialog-header h2 {
+        font-size: 18px;
+      }
+
+      .game-dialog-content {
+        padding: 14px 18px 18px;
+      }
+
+      .bet-rule-grid {
+        max-height: 38dvh;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .bet-rule-card {
+        min-height: 96px;
+        padding: 10px;
+      }
+
       #players {
-        height: 30vh;
+        width: 100%;
+        flex: none;
+        min-width: 0;
+        height: auto;
+        border-left: 0;
+        border-right: 0;
+      }
+
+      #players {
+        order: 1;
+        min-height: 240px;
+        border-top: 1px solid #d8d2c3;
+        overflow-x: auto;
+        padding: 18px 14px 22px;
+      }
+
+      #players .players-div {
+        overflow-x: auto;
+      }
+
+      #players .players-history-table-wrap {
+        height: auto;
+        max-height: none;
+      }
+
+      #players .players-history-table {
+        min-width: 0;
+        table-layout: fixed;
+      }
+
+      #players .players-history-table th:nth-child(1),
+      #players .players-history-table td:nth-child(1) {
+        width: 30%;
+      }
+
+      #players .players-history-table th:nth-child(2),
+      #players .players-history-table td:nth-child(2) {
+        width: 23%;
+      }
+
+      #players .players-history-table th:nth-child(3),
+      #players .players-history-table td:nth-child(3) {
+        width: 27%;
+      }
+
+      #players .players-history-table th:nth-child(4),
+      #players .players-history-table td:nth-child(4) {
+        display: none;
+      }
+
+      #players .players-history-table th:nth-child(5),
+      #players .players-history-table td:nth-child(5) {
+        width: 20%;
+      }
+
+      #players .players-history-table th,
+      #players .players-history-table td {
+        padding: 8px 6px !important;
+        font-size: 11px;
+      }
+
+      #players .history-time {
+        min-width: 0;
+        white-space: normal;
+      }
+
+      #players .history-profit {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      #players .players-history-panel {
+        flex: none;
+        overflow: visible;
+      }
+
+      #players .players-div table {
+        min-width: 820px;
+      }
+
+      #players .players-div th:nth-child(1),
+      #players .players-div td:nth-child(1),
+      #players .players-div th:nth-child(2),
+      #players .players-div td:nth-child(2),
+      #players .players-div th:nth-child(4),
+      #players .players-div td:nth-child(4),
+      #players .players-div th:nth-child(5),
+      #players .players-div td:nth-child(5) {
+        white-space: nowrap;
+      }
+    }
+
+    #dice-result:empty {
+      visibility: hidden;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    @media (max-width: 420px) {
+      #game {
+        height: 54vh;
+        min-height: 420px;
+        padding: 20px 12px 22px;
+      }
+
+      #dice-stage {
+        min-height: 180px;
+        padding: 7px;
+      }
+
+      #players .players-div table {
+        min-width: 760px;
+      }
+
+      .game-dialog-backdrop {
+        padding: 8px;
+      }
+
+      .game-dialog {
+        max-height: calc(100dvh - 16px);
+      }
+
+      .game-dialog-header {
+        padding: 14px 14px 11px;
+      }
+
+      .game-dialog-content {
+        padding: 12px 14px 14px;
+      }
+
+      .bet-rule-grid {
+        max-height: 34dvh;
       }
     }
   </style>
@@ -123,13 +1516,15 @@
 
 <body>
   <div id="root">
-    <div id="zhuangjia">
-      <h2>庄家区域</h2>
-      <!-- 庄家内容将在这里动态生成 -->
-    </div>
     <div id="game">
-      <div id="dice-table"></div>
-      <div id="dice-result"></div>
+      <div id="dice-stage">
+        <div id="dice-table">
+          <div id="dice-play-area"></div>
+        </div>
+        <div id="game-overlay"></div>
+        <div id="zhuangjia"></div>
+        <div id="dice-result"></div>
+      </div>
     </div>
     <div id="players">
       <h2>玩家列表</h2>

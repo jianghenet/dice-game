@@ -8,6 +8,7 @@ export class DiceGamePannel {
   };
   gameState: string = 'betting';
   private currentRound: number = 1;
+  private betActivityCallBacks: Function[] = [];
   
   // 获取当前回合数
   getCurrentRound(): number {
@@ -29,6 +30,7 @@ export class DiceGamePannel {
 
   setGameState(state: string) {
     this.gameState = state;
+    this.callBacks.gameState?.(state);
   }
 
   onAddPlayer(player: any) {
@@ -51,12 +53,50 @@ export class DiceGamePannel {
       };
     }
     this.players.push(player);
+    this.notifyTablePlayersChanged();
   }
   onRemovePlayer(id: number) {
     this.players = this.players.filter((player: any) => player.id !== id);
+    this.notifyTablePlayersChanged();
   }
   onDiceRolled(name: string, callBack: Function) {
     this.callBacks[name] = callBack;
+  }
+
+  onTablePlayersChange(callBack: (players: Player[]) => void) {
+    this.callBacks.tablePlayers = callBack;
+  }
+
+  private notifyTablePlayersChanged() {
+    this.callBacks.tablePlayers?.([...this.players]);
+  }
+
+  clearDiceResult() {
+    this.callBacks.diceResult?.(null);
+  }
+
+  // 注册投注活动回调（用于倒计时重置）
+  onBetActivity(callBack: Function) {
+    this.betActivityCallBacks.push(callBack);
+  }
+
+  onBetModalChange(callBack: (playerId: number, isOpen: boolean) => void) {
+    this.callBacks.betModalChange = callBack;
+  }
+
+  notifyBetModalChange(playerId: number, isOpen: boolean) {
+    this.callBacks.betModalChange?.(playerId, isOpen);
+  }
+
+  // 通知所有投注活动监听者
+  private notifyBetActivity() {
+    this.betActivityCallBacks.forEach(cb => cb());
+  }
+
+  // 检查是否所有玩家都已下注
+  allPlayersHaveBet(): boolean {
+    if (this.players.length === 0) return false;
+    return this.players.every(p => p.gambles && p.gambles.length > 0);
   }
 
   onRollComplete(value: DiceResultType) {
@@ -69,10 +109,12 @@ export class DiceGamePannel {
     const updatedPlayers = this.calcPlayers(value, this.players);
     
     // 更新玩家历史记录
+    const timestamp = Date.now();
     updatedPlayers.forEach(player => {
       player.history.push({
         round: this.currentRound,
-        gambles: [...player.lastRoundGambles],
+        timestamp,
+        gambles: [...player.gambles],
         profit: player.lastRoundProfit,
         diceResult: {
           sum: diceSum,
@@ -96,7 +138,7 @@ export class DiceGamePannel {
     this.clearAllPlayerGambles();
     
     // 重置游戏状态并增加回合数
-    this.setGameState('betting');
+    this.setGameState('result');
     this.currentRound++;
   }
 
@@ -106,6 +148,7 @@ export class DiceGamePannel {
       // clearGambles方法会自动保存上局结果
       player.clearGambles();
     });
+    this.notifyTablePlayersChanged();
   }
 
   calcZhuangjiaResult(value: DiceResultType) {
@@ -138,6 +181,7 @@ export class DiceGamePannel {
         player.lastRoundGambles,
         player.lastRoundProfit
       );
+      updatedPlayer.history = [...player.history];
       
       // 处理每个玩家的所有投注
       let totalProfit = 0; // 记录本局总盈亏
@@ -233,15 +277,20 @@ export class DiceGamePannel {
           };
         });
         
-        // 设置本局总盈亏
-        updatedPlayer.setLastRoundProfit(totalProfit);
       }
+
+      updatedPlayer.setLastRoundProfit(totalProfit);
       
       return updatedPlayer;
     });
   }
 
   onBet(player_id: string | number, gamble: any) {
+    if (this.gameState !== 'betting') {
+      console.warn('当前已停止下注');
+      return false;
+    }
+
     // 确保player_id是数字类型
     const id = typeof player_id === 'string' ? parseInt(player_id) : player_id;
     
@@ -261,6 +310,8 @@ export class DiceGamePannel {
       }
       
       player.onAddGamble(gamble);
+      this.notifyBetActivity();
+      this.notifyTablePlayersChanged();
       return true;
     } else {
       console.error(`找不到ID为${id}的玩家，当前玩家列表:`, 
@@ -282,6 +333,7 @@ export class DiceGamePannel {
     if (player) {
       // 增加玩家资金
       player.money += amount;
+      this.notifyTablePlayersChanged();
       console.log(`玩家${player.name}成功注资${amount}元，当前余额：${player.money}元`);
       return true;
     } else {

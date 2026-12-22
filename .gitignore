@@ -25,3 +25,7 @@ dist-ssr
 
 .codebuddy
 .codebuddy.config*
+
+_real_test
+
+tmp
