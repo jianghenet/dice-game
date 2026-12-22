@@ -1,7 +1,7 @@
 import { DiceGamePannel } from "./dice-game-pannel";
 import { Player } from "./player";
 
-const LOCAL_STORE_KEY = 'game-store';
+const LOCAL_STORE_KEY = 'dice-game-storage';
 
 export const keepSession = (game: DiceGamePannel) => {
     /**

@@ -42,9 +42,14 @@ export class DiceGamePannel {
         this.players.length + 1
       );
     }
-    // 确保player有id
-    if (!player.id) {
-      player.id = this.players.length + 1;
+    // Keep IDs unique when players have been removed from the middle of the list.
+    const playerId = Number(player.id);
+    if (
+      !Number.isInteger(playerId)
+      || playerId <= 0
+      || this.players.some(existingPlayer => Number(existingPlayer.id) === playerId)
+    ) {
+      player.id = Math.max(0, ...this.players.map(existingPlayer => Number(existingPlayer.id) || 0)) + 1;
     }
     // 确保player有onAddGamble方法
     if (typeof player.onAddGamble !== 'function') {
@@ -57,6 +62,13 @@ export class DiceGamePannel {
   }
   onRemovePlayer(id: number) {
     this.players = this.players.filter((player: any) => player.id !== id);
+    this.notifyTablePlayersChanged();
+  }
+
+  clearHistory() {
+    this.players.forEach(player => {
+      player.history = [];
+    });
     this.notifyTablePlayersChanged();
   }
   onDiceRolled(name: string, callBack: Function) {

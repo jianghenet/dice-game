@@ -55,6 +55,14 @@ npm run build
 npm run preview
 ```
 
+## 发布到 GitHub Pages
+
+仓库包含 GitHub Actions 部署工作流。将代码推送到 `master` 或 `main` 分支后，工作流会按仓库名称设置资源路径、构建并发布到 GitHub Pages。
+
+首次发布前，在仓库 **Settings → Pages → Build and deployment** 中将 **Source** 设为 **GitHub Actions**。当前仓库名为 `dice-game`，因此默认地址是 `https://jianghenet.github.io/dice-game/`。若希望地址为 `https://jianghenet.github.io/dice/`，需要先将 GitHub 仓库重命名为 `dice`；工作流会自动跟随仓库名调整资源路径。
+
+GitHub Pages 仅托管静态文件。游戏状态保存在每位访客自己的浏览器 `localStorage` 中，不会在用户或设备之间同步。
+
 ## 可用脚本
 
 - `npm run dev`：启动开发服务器
@@ -109,7 +117,7 @@ dice-game/
 
 ## 状态持久化
 
-游戏状态以 `game-store` 为 key 存入 `localStorage`，主要包含：
+游戏状态以 `dice-game-storage` 为 key 存入 `localStorage`，主要包含：
 
 - 玩家信息、当前下注、上局结果、历史记录
 - 庄家资金

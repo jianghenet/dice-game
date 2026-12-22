@@ -138,6 +138,24 @@ export const GAMBLE_RULES = [
   }
 ]
 
+export const DEFAULT_PLAYER_AVATARS = [
+  "🧒", "👧", "👦", "🧑", "👩", "👨", "🧑‍🦱", "🧑‍🦰", "👱", "🧑‍🦳",
+  "🧑‍🦲", "🧔", "🧓", "👲", "👳", "🧕", "👮", "👷", "💂", "🕵️",
+  "🧑‍⚕️", "🧑‍🌾", "🧑‍🍳", "🧑‍🎓", "🧑‍🎤", "🧑‍🏫", "🧑‍🏭", "🧑‍💻", "🧑‍💼", "🧑‍🔧",
+  "🧑‍🔬", "🧑‍🎨", "🧑‍🚒", "🧑‍✈️", "🧑‍🚀", "🧑‍⚖️", "👰", "🤵", "🫅", "👸",
+  "🤴", "🦸", "🦹", "🥷", "🧑‍🎄", "🤶", "🎅", "🧙", "🧝", "🧛",
+  "🧟", "🧞", "🧜", "🧚",
+] as const;
+
+export function getDefaultPlayerAvatar(playerId?: number | string, fallbackIndex = 0) {
+  const parsedId = Number(playerId);
+  const index = Number.isInteger(parsedId) && parsedId > 0
+    ? parsedId - 1
+    : fallbackIndex;
+
+  return DEFAULT_PLAYER_AVATARS[((index % DEFAULT_PLAYER_AVATARS.length) + DEFAULT_PLAYER_AVATARS.length) % DEFAULT_PLAYER_AVATARS.length];
+}
+
 export class Player{
   name:string;
   id?: number;

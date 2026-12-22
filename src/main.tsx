@@ -179,6 +179,18 @@ function Players() {
     keepSession(diceGamePannel);
   }
 
+  const onRemovePlayer = (playerId: number) => {
+    diceGamePannel.onRemovePlayer(playerId);
+    setPlayers([...diceGamePannel.players]);
+    keepSession(diceGamePannel);
+  }
+
+  const onClearHistory = () => {
+    diceGamePannel.clearHistory();
+    setPlayers([...diceGamePannel.players]);
+    keepSession(diceGamePannel);
+  }
+
   const onBet=(player_id:string|number, gamble:Gamble)=>{
     if (!diceGamePannel.onBet(player_id, gamble)) return;
     setPlayers(diceGamePannel.players);
@@ -198,6 +210,8 @@ function Players() {
     players={players} 
     gameState={gameState}
     onAddPlayer={onAddPlayer} 
+    onRemovePlayer={onRemovePlayer}
+    onClearHistory={onClearHistory}
     onPlayerBet={onBet}
     onPlayerDeposit={onDeposit}
     onBetModalChange={(playerId: number, isOpen: boolean) =>
@@ -229,8 +243,8 @@ createRoot(players).render(
 )
 
 const diceBox = new DiceBox({
-  assetPath: "assets/",
-  origin: `${window.location.origin}/`,
+  assetPath: `${import.meta.env.BASE_URL}assets/`,
+  origin: window.location.origin,
   container: "#dice-play-area",
   theme: "diceOfRolling",
   themeColor: "#ad0079",
@@ -251,12 +265,15 @@ function rollDice(){
   diceBox.roll(["3d6"]);
 }
 
-diceBox.init().then(async (_world: any) => {
-  // 电子荷官系统接管投掷节奏，不再自动开局
-});
-
 diceBox.onRollComplete = (rollResult: DiceResultType[]) => {
   diceGamePannel.onRollComplete(rollResult[0]);
   // 投掷结果出来后保存游戏状态
   keepSession(diceGamePannel);
 };
+
+const diceCanvas = document.querySelector<HTMLCanvasElement>('#dice-play-area canvas');
+if (!diceCanvas) throw new Error('DiceBox canvas was not created.');
+diceCanvas.width = Math.round(diceCanvas.clientWidth);
+diceCanvas.height = Math.round(diceCanvas.clientHeight);
+
+diceBox.init();

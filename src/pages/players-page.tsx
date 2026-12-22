@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Gamble, Player, GAMBLE_RULES } from "../types/player";
+import { Gamble, Player, GAMBLE_RULES, getDefaultPlayerAvatar } from "../types/player";
 
 type GameDialogProps = {
   title: string;
@@ -9,6 +9,10 @@ type GameDialogProps = {
   onClose: () => void;
   children: ReactNode;
 };
+
+type PlayerManagementConfirmation =
+  | { type: "remove-player"; id: number; name: string; hasPendingBets: boolean }
+  | { type: "clear-history" };
 
 function GameDialog({ title, subtitle, wide = false, onClose, children }: GameDialogProps) {
   const layerRef = useRef<HTMLDivElement>(null);
@@ -184,57 +188,18 @@ const styles = {
     marginBottom: "0",
     fontWeight: "bold" as "bold",
   },
-  // 表格样式
-  table: {
-    width: "100%",
-    borderCollapse: "collapse" as "collapse",
-    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
-    borderRadius: "8px",
-    overflow: "hidden",
-  },
-  tableHeader: {
-    backgroundColor: "#4CAF50",
-    color: "white",
-  },
-  tableHeaderCell: {
-    padding: "12px 15px",
-    textAlign: "left" as "left",
-    fontWeight: "bold" as "bold",
-  },
-  tableRow: {
-    borderBottom: "1px solid #ddd",
-  },
-  tableRowEven: {
-    backgroundColor: "#f9f9f9",
-  },
-  tableRowOdd: {
-    backgroundColor: "#ffffff",
-  },
-  tableCell: {
-    padding: "12px 15px",
-    textAlign: "left" as "left",
-  },
-  betButton: {
-    backgroundColor: "#ff9800",
-    color: "white",
+  dangerActionButton: {
+    backgroundColor: "#a83232",
+    color: "#fff",
     border: "none",
-    padding: "6px 12px",
-    borderRadius: "4px",
+    padding: "9px 16px",
+    borderRadius: "8px",
     cursor: "pointer",
-  },
-  moneyCell: {
     fontWeight: "bold" as "bold",
-    color: "#2e7d32",
   },
-  emptyMessage: {
-    textAlign: "center" as "center",
-    padding: "20px",
-    color: "#757575",
-    fontStyle: "italic" as "italic",
-  },
-  playerName: {
-    fontWeight: "bold" as "bold",
-    color: "#333",
+  disabledActionButton: {
+    opacity: 0.5,
+    cursor: "not-allowed",
   },
   betForm: {
     position: "absolute" as "absolute",
@@ -301,16 +266,6 @@ const styles = {
       boxShadow: "0 0 0 3px rgba(33,150,243,0.2)",
     },
   },
-  gambleTag: {
-    display: "inline-block",
-    padding: "6px 12px",
-    backgroundColor: "#e3f2fd",
-    color: "#0d47a1",
-    borderRadius: "6px",
-    marginRight: "8px",
-    fontSize: "14px",
-    fontWeight: "bold" as "bold",
-  },
   specificNumberSelect: {
     width: "100%",
     padding: "16px",
@@ -336,6 +291,8 @@ export default function PlayersPage(props: any) {
   const [historySortDirection, setHistorySortDirection] = useState<
     "asc" | "desc"
   >("desc");
+  const [managementConfirmation, setManagementConfirmation] =
+    useState<PlayerManagementConfirmation | null>(null);
 
   const onAddPlayer = (player: Player) => {
     props.onAddPlayer(player);
@@ -354,6 +311,32 @@ export default function PlayersPage(props: any) {
     if (props.onPlayerDeposit) {
       props.onPlayerDeposit(playerId, amount);
     }
+  };
+
+  const requestPlayerRemoval = (player: Pick<Player, "id" | "name">, hasPendingBets: boolean) => {
+    if (player.id === undefined) {
+      console.error("无法删除没有有效 ID 的玩家");
+      return;
+    }
+
+    setManagementConfirmation({
+      type: "remove-player",
+      id: player.id,
+      name: player.name,
+      hasPendingBets,
+    });
+  };
+
+  const confirmManagementAction = () => {
+    if (!managementConfirmation) return;
+
+    if (managementConfirmation.type === "remove-player") {
+      props.onRemovePlayer(managementConfirmation.id);
+    } else {
+      props.onClearHistory();
+    }
+
+    setManagementConfirmation(null);
   };
 
   useEffect(() => {
@@ -429,6 +412,19 @@ export default function PlayersPage(props: any) {
             添加玩家
           </button>
         )}
+        {activeTab === "history" && (
+          <button
+            type="button"
+            style={{
+              ...styles.dangerActionButton,
+              ...(historyData.length === 0 ? styles.disabledActionButton : {}),
+            }}
+            onClick={() => setManagementConfirmation({ type: "clear-history" })}
+            disabled={historyData.length === 0}
+          >
+            清空历史
+          </button>
+        )}
       </div>
 
       {activeTab === "players" ? (
@@ -446,43 +442,31 @@ export default function PlayersPage(props: any) {
             />
           )}
 
-          <table style={styles.table}>
-            <thead style={styles.tableHeader}>
-              <tr>
-                <th style={styles.tableHeaderCell}>玩家</th>
-                <th style={styles.tableHeaderCell}>总资金</th>
-                <th style={styles.tableHeaderCell}>上局结果</th>
-                <th style={styles.tableHeaderCell}>本局玩法</th>
-                <th style={styles.tableHeaderCell}>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {players.length > 0 ? (
-                players.map((player: Player, index: number) => (
-                  <PlayerTr
-                    key={player.id}
-                    id={player.id}
-                    name={player.name}
-                    money={player.money}
-                    gambles={player.gambles}
-                    lastRoundGambles={player.lastRoundGambles}
-                    lastRoundProfit={player.lastRoundProfit}
-                    isEven={index % 2 === 0}
-                    gameState={props.gameState}
-                    onBetModalChange={props.onBetModalChange}
-                    onPlayerBet={handlePlayerBet}
-                    onDeposit={handlePlayerDeposit}
-                  />
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={5} style={styles.emptyMessage}>
-                    暂无玩家，请点击“添加玩家”按钮添加
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+          {players.length > 0 ? (
+            <div className="player-cards" role="list" aria-label="玩家列表">
+              {players.map((player: Player, index: number) => (
+                <PlayerCard
+                  key={player.id}
+                  id={player.id}
+                  name={player.name}
+                  avatar={getDefaultPlayerAvatar(player.id, index)}
+                  money={player.money}
+                  gambles={player.gambles}
+                  lastRoundGambles={player.lastRoundGambles}
+                  lastRoundProfit={player.lastRoundProfit}
+                  gameState={props.gameState}
+                  onBetModalChange={props.onBetModalChange}
+                  onPlayerBet={handlePlayerBet}
+                  onDeposit={handlePlayerDeposit}
+                  onRequestRemovePlayer={requestPlayerRemoval}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="player-cards-empty" role="status">
+              暂无玩家，请点击“添加玩家”按钮添加
+            </div>
+          )}
         </div>
       ) : (
         <div
@@ -569,11 +553,42 @@ export default function PlayersPage(props: any) {
           </div>
         </div>
       )}
+      {managementConfirmation && (
+        <GameDialog
+          title={managementConfirmation.type === "remove-player" ? "删除玩家" : "清空历史记录"}
+          subtitle="此操作不可撤销"
+          onClose={() => setManagementConfirmation(null)}
+        >
+          <div className="game-dialog-form">
+            <p className="management-confirmation-message">
+              {managementConfirmation.type === "remove-player"
+                ? `确定删除玩家“${managementConfirmation.name}”吗？删除后也会移除该玩家的历史记录。${managementConfirmation.hasPendingBets ? "该玩家本局未结算的下注也会一并移除。" : ""}`
+                : "确定清空所有玩家的历史记录吗？玩家余额和本局下注不会改变。"}
+            </p>
+            <div className="game-dialog-actions">
+              <button
+                type="button"
+                className="game-dialog-button is-danger"
+                onClick={confirmManagementAction}
+              >
+                {managementConfirmation.type === "remove-player" ? "确认删除" : "确认清空"}
+              </button>
+              <button
+                type="button"
+                className="game-dialog-button"
+                onClick={() => setManagementConfirmation(null)}
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        </GameDialog>
+      )}
     </div>
   );
 }
 
-function PlayerTr(props: any) {
+function PlayerCard(props: any) {
   const [showBetForm, setShowBetForm] = useState(false);
   const [showDepositForm, setShowDepositForm] = useState(false);
 
@@ -586,11 +601,6 @@ function PlayerTr(props: any) {
 
   // 直接使用props.gambles，不再使用本地状态
   const gambles = props.gambles || [];
-
-  const rowStyle = {
-    ...styles.tableRow,
-    ...(props.isEven ? styles.tableRowEven : styles.tableRowOdd),
-  };
 
   const handleBetSubmit = (playerId: number, gamble: Gamble) => {
     if (props.gameState !== "betting") return;
@@ -639,130 +649,128 @@ function PlayerTr(props: any) {
 
   return (
     <>
-      <tr style={rowStyle}>
-        <td style={{ ...styles.tableCell, ...styles.playerName }}>
-          {props.name}
-        </td>
-        <td style={{ ...styles.tableCell, ...styles.moneyCell }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <span
-              style={{
-                color: availableBalance <= 0 ? "#f44336" : "#2e7d32",
-                fontWeight: "bold",
-              }}
-            >
-              ¥{availableBalance.toLocaleString()}
-            </span>
+      <article className="player-card" role="listitem">
+        <header className="player-card-header">
+          <div className="player-card-topline">
+            <div className="player-card-identity">
+              <span className="player-card-avatar" aria-hidden="true">{props.avatar}</span>
+              <div className="player-card-name-copy">
+                <span className="player-card-eyebrow">玩家</span>
+                <h3 className="player-card-name">{props.name}</h3>
+              </div>
+            </div>
             <button
-              style={{
-                backgroundColor: "#4CAF50",
-                color: "white",
-                border: "none",
-                padding: "6px 12px",
-                borderRadius: "4px",
-                cursor: "pointer",
-                marginLeft: "10px",
-              }}
+              type="button"
+              className="player-card-remove"
+              onClick={() => props.onRequestRemovePlayer(
+                { id: props.id, name: props.name },
+                gambles.length > 0,
+              )}
+              aria-label={`删除玩家${props.name}`}
+              title={`删除玩家${props.name}`}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" />
+              </svg>
+            </button>
+          </div>
+          <div className="player-card-balance">
+            <div className="player-card-balance-copy">
+              <span className="player-card-eyebrow">可用余额</span>
+              <strong className={availableBalance <= 0 ? "is-depleted" : ""}>
+                ¥{availableBalance.toLocaleString()}
+              </strong>
+            </div>
+            <button
+              type="button"
+              className="player-card-button is-deposit"
               onClick={handleDepositClick}
             >
               注资
             </button>
           </div>
-        </td>
-        <td style={styles.tableCell}>
-          {props.lastRoundGambles && props.lastRoundGambles.length > 0 ? (
-            <div>
-              <ul style={{ padding: "0 0 0 20px", margin: "0" }}>
-                {props.lastRoundGambles.map((gamble: any, index: number) => {
-                  const isWin = gamble.result === "win";
-                  const profitText = isWin
-                    ? `赢: ¥${gamble.profit.toLocaleString()}`
-                    : `输: ¥${Math.abs(gamble.profit).toLocaleString()}`;
+        </header>
 
-                  return (
-                    <li key={index} style={{ marginBottom: "5px" }}>
-                      下注:{" "}
-                      <span style={{ fontWeight: "bold" }}>{gamble.name}</span>
-                      ，
-                      {gamble.diceResult && (
-                        <span>
-                          结果:{" "}
-                          <span style={{ fontWeight: "bold" }}>
-                            {gamble.diceResult.values.join(",")}
-                            (和:{gamble.diceResult.sum})
+        <div className="player-card-details">
+          <section className="player-card-section" aria-label="上局结果">
+            <h4>上局结果</h4>
+            {props.lastRoundGambles && props.lastRoundGambles.length > 0 ? (
+              <>
+                <ul className="player-round-list">
+                  {props.lastRoundGambles.map((gamble: any, index: number) => {
+                    const profit = Number(gamble.profit ?? 0);
+                    const isWin = gamble.result === "win";
+                    const resultText = isWin
+                      ? `赢 +¥${Math.abs(profit).toLocaleString()}`
+                      : `输 −¥${Math.abs(profit).toLocaleString()}`;
+                    const diceValues = gamble.diceResult?.values?.join(", ");
+
+                    return (
+                      <li key={index} className="player-round-item">
+                        <div className="player-round-item-heading">
+                          <strong>{gamble.name}</strong>
+                          <span className={`player-round-profit ${isWin ? "is-positive" : "is-negative"}`}>
+                            {resultText}
                           </span>
-                          ，
+                        </div>
+                        <span className="player-round-item-detail">
+                          下注 ¥{Number(gamble.bet ?? 0).toLocaleString()}
+                          {gamble.diceResult && (
+                            <> · 骰子 {diceValues || "—"}（和 {gamble.diceResult.sum ?? "—"}）</>
+                          )}
                         </span>
-                      )}
-                      <span
-                        style={{
-                          color: isWin ? "#4CAF50" : "#f44336",
-                          fontWeight: "bold",
-                        }}
-                      >
-                        {profitText}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div
-                style={{
-                  marginTop: "8px",
-                  fontWeight: "bold",
-                  color: props.lastRoundProfit >= 0 ? "#4CAF50" : "#f44336",
-                }}
-              >
-                局面: {props.lastRoundProfit >= 0 ? "赢" : "输"}
-                <span>¥{Math.abs(props.lastRoundProfit).toLocaleString()}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className={`player-round-total ${props.lastRoundProfit >= 0 ? "is-positive" : "is-negative"}`}>
+                  <span>上局净盈亏</span>
+                  <strong>
+                    {props.lastRoundProfit >= 0 ? "+" : "−"}¥{Math.abs(props.lastRoundProfit).toLocaleString()}
+                  </strong>
+                </div>
+              </>
+            ) : (
+              <p className="player-card-empty-detail">无上局记录</p>
+            )}
+          </section>
+
+          <section className="player-card-section" aria-label="本局玩法">
+            <h4>本局玩法</h4>
+            {gambles.length > 0 ? (
+              <div className="player-gamble-list">
+                {gambles.map((gamble: any, index: number) => (
+                  <span key={index} className="player-gamble-tag">
+                    {gamble.name}: ¥{Number(gamble.bet).toLocaleString()}
+                  </span>
+                ))}
               </div>
-            </div>
-          ) : (
-            <span style={{ color: "#757575", fontStyle: "italic" }}>
-              无上局记录
-            </span>
-          )}
-        </td>
-        <td style={styles.tableCell}>
-          {gambles.length > 0 ? (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-              {gambles.map((gamble: any, index: number) => (
-                <span key={index} style={styles.gambleTag}>
-                  {gamble.name}: ¥{gamble.bet}
-                </span>
-              ))}
-            </div>
-          ) : (
-            "-"
-          )}
-        </td>
-        <td style={styles.tableCell}>
-          <button
-            style={{
-              ...styles.betButton,
-              backgroundColor: canBet ? "#ff9800" : "#bdbdbd",
-              cursor: canBet ? "pointer" : "not-allowed",
-            }}
-            onClick={handleBetClick}
-            disabled={!canBet}
-            title={
-              !canBet
-                ? availableBalance <= 0
-                  ? "余额不足，请先注资"
-                  : "当前已停止下注"
-                : ""
-            }
-          >
-            下注
-          </button>
-        </td>
-      </tr>
+            ) : (
+              <p className="player-card-empty-detail">暂未下注</p>
+            )}
+          </section>
+        </div>
+
+        <footer className="player-card-footer">
+          <div className="player-card-actions">
+            <button
+              type="button"
+              className="player-card-button is-bet"
+              onClick={handleBetClick}
+              disabled={!canBet}
+              title={
+                !canBet
+                  ? availableBalance <= 0
+                    ? "余额不足，请先注资"
+                    : "当前已停止下注"
+                  : ""
+              }
+            >
+              下注
+            </button>
+          </div>
+        </footer>
+      </article>
       {showBetForm && (
         <BetForm
           id={props.id}

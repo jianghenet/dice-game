@@ -1,6 +1,7 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getDefaultPlayerAvatar } from '../types/player';
 
 const dealerAvatars = Object.entries(
   import.meta.glob<string>('../assets/dealer-avatars-cartoon/*.webp', {
@@ -20,62 +21,39 @@ const defaultDealerAvatarIndex = Math.max(
   dealerAvatars.findIndex(({ id }) => id === '红红')
 );
 const dealerAvatarStorageKey = 'dice-game-dealer-avatar';
-const tablePlayerEmojis = ['👤', '👩', '👨', '🧑', '👩‍🦰', '👨‍🦱', '🧔', '👩‍🦳'];
+
+function getInscribedCircleDiameter(
+  radiusX: number,
+  radiusY: number,
+  topOffset: number,
+  margin: number,
+) {
+  let low = 0;
+  let high = Math.min(radiusX, (radiusY - topOffset - margin) / 2);
+
+  if (high <= 0) return 0;
+
+  const fits = (radius: number) => {
+    for (let sample = 0; sample <= 128; sample += 1) {
+      const x = radius * sample / 128;
+      const circleBottom = topOffset + radius + Math.sqrt(Math.max(0, radius ** 2 - x ** 2));
+      const arcBottom = radiusY * Math.sqrt(Math.max(0, 1 - (x / radiusX) ** 2));
+      if (circleBottom > arcBottom - margin) return false;
+    }
+
+    return true;
+  };
+
+  for (let iteration = 0; iteration < 18; iteration += 1) {
+    const candidate = (low + high) / 2;
+    if (fits(candidate)) low = candidate;
+    else high = candidate;
+  }
+
+  return low * 2;
+}
 
 const styles = {
-  container: {
-    display: 'flex',
-    alignItems: 'center',
-    boxSizing: 'border-box' as 'border-box',
-  },
-  infoCard: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    backgroundColor: 'rgba(13, 30, 34, 0.86)',
-    border: '1px solid rgba(226, 190, 104, 0.62)',
-    borderRadius: '12px',
-    padding: '8px 12px',
-    boxShadow: '0 8px 24px rgba(3, 10, 20, 0.28)',
-    backdropFilter: 'blur(8px)',
-  },
-  dealerAvatar: {
-    width: '46px',
-    height: '46px',
-    objectFit: 'cover' as 'cover',
-    objectPosition: '50% 26%',
-    borderRadius: '50%',
-    border: '2px solid rgba(226, 190, 104, 0.9)',
-    boxSizing: 'border-box' as 'border-box',
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
-  },
-  avatarButton: {
-    width: '46px',
-    height: '46px',
-    position: 'relative' as 'relative',
-    flexShrink: 0,
-    padding: 0,
-    border: 'none',
-    borderRadius: '50%',
-    background: 'transparent',
-    cursor: 'pointer',
-  },
-  avatarEditBadge: {
-    position: 'absolute' as 'absolute',
-    right: '-2px',
-    bottom: '-2px',
-    width: '17px',
-    height: '17px',
-    display: 'grid',
-    placeItems: 'center',
-    border: '1px solid rgba(13, 30, 34, 0.9)',
-    borderRadius: '50%',
-    background: '#f3d37e',
-    color: '#152235',
-    fontSize: '10px',
-    fontWeight: 'bold',
-    lineHeight: 1,
-  },
   avatarPickerOverlay: {
     position: 'fixed' as 'fixed',
     inset: 0,
@@ -201,32 +179,17 @@ const styles = {
     fontWeight: 'bold',
     lineHeight: 1.2,
   },
-  dealerInfo: {
-    minWidth: 0,
-  },
-  infoTitle: {
-    fontSize: '11px',
-    color: 'rgba(245, 240, 226, 0.72)',
-    fontWeight: 'bold',
-    marginBottom: '2px',
-  },
-  moneyValue: {
-    fontSize: 'clamp(19px, 1.7vw, 24px)',
-    fontWeight: 'bold',
-    color: '#f3d37e',
-    letterSpacing: '-0.03em',
-    whiteSpace: 'nowrap' as 'nowrap',
-  },
-  moneyUnit: {
-    fontSize: '11px',
-    color: 'rgba(245, 240, 226, 0.68)',
-    marginLeft: '4px',
-  },
 };
 
 export function ZhuangjiaPage(props: any) {
   const { gameState, countdown, diceResult, isCountdownVisible, players = [] } = props;
   const zhuangjiaMoney = diceResult?.money ?? 200000;
+  const [playerProfitAnimations, setPlayerProfitAnimations] = useState<
+    Record<string, { amount: number; token: number }>
+  >({});
+  const previousPlayerHistoryLengths = useRef(new Map<string, number>());
+  const playerProfitTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const playerProfitAnimationToken = useRef(0);
   const [dealerAvatarIndex, setDealerAvatarIndex] = useState(() => {
     try {
       const savedAvatar = localStorage.getItem(dealerAvatarStorageKey);
@@ -243,6 +206,65 @@ export function ZhuangjiaPage(props: any) {
     left: number;
     top: number;
   } | null>(null);
+
+  useEffect(() => {
+    const previousHistoryLengths = previousPlayerHistoryLengths.current;
+    const currentHistoryLengths = new Map<string, number>();
+    const changes: Array<{ key: string; amount: number; token: number }> = [];
+
+    players.forEach((player: any, index: number) => {
+      const key = String(player.id ?? index);
+      const history = Array.isArray(player.history) ? player.history : [];
+      const previousLength = previousHistoryLengths.get(key);
+
+      if (previousLength !== undefined && history.length > previousLength) {
+        const amount = history
+          .slice(previousLength)
+          .reduce((total: number, entry: any) => total + Number(entry.profit ?? 0), 0);
+
+        if (Number.isFinite(amount) && amount !== 0) {
+          changes.push({
+            key,
+            amount,
+            token: ++playerProfitAnimationToken.current,
+          });
+        }
+      }
+
+      currentHistoryLengths.set(key, history.length);
+    });
+
+    previousPlayerHistoryLengths.current = currentHistoryLengths;
+    if (changes.length === 0) return;
+
+    setPlayerProfitAnimations((current) => {
+      const next = { ...current };
+      changes.forEach(({ key, amount, token }) => {
+        next[key] = { amount, token };
+      });
+      return next;
+    });
+
+    changes.forEach(({ key, token }) => {
+      const previousTimer = playerProfitTimers.current.get(key);
+      if (previousTimer) window.clearTimeout(previousTimer);
+
+      const timer = window.setTimeout(() => {
+        setPlayerProfitAnimations((current) => {
+          if (current[key]?.token !== token) return current;
+          const next = { ...current };
+          delete next[key];
+          return next;
+        });
+        playerProfitTimers.current.delete(key);
+      }, 1600);
+      playerProfitTimers.current.set(key, timer);
+    });
+  }, [players]);
+
+  useEffect(() => () => {
+    playerProfitTimers.current.forEach((timer) => window.clearTimeout(timer));
+  }, []);
 
   const chooseDealerAvatar = (index: number) => {
     setDealerAvatarIndex(index);
@@ -266,9 +288,10 @@ export function ZhuangjiaPage(props: any) {
     const scene = document.querySelector<HTMLElement>('.table-scene');
     const dealer = scene?.querySelector<HTMLElement>('.table-scene-dealer');
     const tableSurface = scene?.querySelector<SVGPathElement>('.outer-table-surface');
+    const innerArc = scene?.querySelector<SVGPathElement>('.inner-arc');
     const svg = tableSurface?.ownerSVGElement;
 
-    if (!table || !playArea || !scene || !dealer || !tableSurface || !svg) {
+    if (!table || !playArea || !scene || !dealer || !tableSurface || !innerArc || !svg) {
       console.error('无法根据牌桌几何信息定位投掷区域');
       return;
     }
@@ -281,9 +304,16 @@ export function ZhuangjiaPage(props: any) {
         const sceneRect = scene.getBoundingClientRect();
         const dealerRect = dealer.getBoundingClientRect();
         const gap = Math.max(3, tableRect.height * 0.005);
+        const viewBox = svg.viewBox.baseVal;
+        const innerBounds = innerArc.getBBox();
+        const arcTop = sceneRect.top + innerBounds.y / viewBox.height * sceneRect.height;
+        const arcRadiusX = innerBounds.width / viewBox.width * sceneRect.width / 2;
+        // The SVG path is a half-ellipse, so its bounding-box height is the vertical radius.
+        const arcRadiusY = innerBounds.height / viewBox.height * sceneRect.height;
+        const arcMargin = Math.max(2, tableRect.height * 0.004);
         const surfaceStart = tableSurface.getPointAtLength(0);
         const straightEdgeY = sceneRect.top
-          + surfaceStart.y / svg.viewBox.baseVal.height * sceneRect.height;
+          + surfaceStart.y / viewBox.height * sceneRect.height;
         const seats = Array.from(
           scene.querySelectorAll<HTMLElement>('.table-scene-seat'),
           seat => seat.getBoundingClientRect().top,
@@ -291,7 +321,7 @@ export function ZhuangjiaPage(props: any) {
         const lowerBound = seats.length
           ? Math.min(...seats) - gap
           : sceneRect.top + sceneRect.height * 0.89;
-        const upperBound = Math.max(straightEdgeY, dealerRect.bottom) + gap;
+        const upperBound = Math.max(arcTop, straightEdgeY, dealerRect.bottom) + gap;
         const availableHeight = lowerBound - upperBound;
 
         if (availableHeight <= 0) {
@@ -300,8 +330,19 @@ export function ZhuangjiaPage(props: any) {
         }
 
         if (window.matchMedia('(max-width: 700px)').matches) {
-          const diameter = Math.min(tableRect.width * 0.54, 210, availableHeight);
-          const circleTop = upperBound + (availableHeight - diameter) / 2;
+          const arcCircleDiameter = getInscribedCircleDiameter(
+            arcRadiusX,
+            arcRadiusY,
+            upperBound - arcTop,
+            arcMargin,
+          );
+          const diameter = Math.min(
+            tableRect.width * 0.62,
+            240,
+            availableHeight,
+            arcCircleDiameter,
+          );
+          const circleTop = upperBound;
           const centerPercent = (
             (circleTop + diameter / 2 - tableRect.top) / tableRect.height
           ) * 100;
@@ -310,7 +351,23 @@ export function ZhuangjiaPage(props: any) {
           return;
         }
 
-        const areaHeight = Math.min(tableRect.height * 0.4, availableHeight);
+        const areaWidth = playArea.getBoundingClientRect().width;
+        const areaHalfWidth = areaWidth / 2;
+        if (areaHalfWidth >= arcRadiusX) {
+          console.error('投掷区域宽度超过桌面内弧范围');
+          return;
+        }
+
+        const arcBottom = arcTop
+          + arcRadiusY * Math.sqrt(1 - (areaHalfWidth / arcRadiusX) ** 2)
+          - arcMargin;
+        const arcAvailableHeight = arcBottom - upperBound;
+        if (arcAvailableHeight <= 0) {
+          console.error('桌面内弧范围内没有足够空间放置投掷区域');
+          return;
+        }
+
+        const areaHeight = Math.min(tableRect.height * 0.48, availableHeight, arcAvailableHeight);
         const topPercent = ((upperBound - tableRect.top) / tableRect.height) * 100;
         const bottomPercent = 100 - topPercent - (areaHeight / tableRect.height) * 100;
         playArea.style.setProperty('--dice-area-top', `${topPercent}%`);
@@ -380,28 +437,8 @@ export function ZhuangjiaPage(props: any) {
   const cdColor = getCountdownColor();
 
   return (
-    <div className="dealer-panel" style={styles.container}>
-      {/* 庄家 */}
-      <div style={styles.infoCard}>
-        <button
-          type="button"
-          style={styles.avatarButton}
-          aria-label="选择荷官头像"
-          aria-expanded={isAvatarPickerOpen}
-          title="选择荷官头像"
-          onClick={() => setAvatarPickerOpen((open) => !open)}
-        >
-          <img src={dealerAvatars[dealerAvatarIndex].src} alt="" style={styles.dealerAvatar} />
-          <span style={styles.avatarEditBadge} aria-hidden="true">换</span>
-        </button>
-        <div style={styles.dealerInfo}>
-          <div style={styles.infoTitle}>荷官 · {dealerAvatars[dealerAvatarIndex].displayName}</div>
-          <div>
-            <span style={styles.moneyValue}>{zhuangjiaMoney.toLocaleString()}</span>
-            <span style={styles.moneyUnit}>元</span>
-          </div>
-        </div>
-        {isAvatarPickerOpen && createPortal(
+    <>
+      {isAvatarPickerOpen && createPortal(
           <div
             style={styles.avatarPickerOverlay}
             onClick={(event) => {
@@ -495,7 +532,6 @@ export function ZhuangjiaPage(props: any) {
           </div>,
           document.body
         )}
-      </div>
 
       {createPortal(
         <div className="table-scene" role="group" aria-label="牌桌座位">
@@ -520,18 +556,27 @@ export function ZhuangjiaPage(props: any) {
               type="button"
               className="table-scene-dealer-avatar"
               aria-label={`更换荷官头像，当前为${dealerAvatars[dealerAvatarIndex].displayName}`}
+              aria-expanded={isAvatarPickerOpen}
               title="点击更换荷官头像"
               onClick={() => setAvatarPickerOpen(true)}
             >
               <img src={dealerAvatars[dealerAvatarIndex].src} alt="" />
             </button>
-            <span className="table-scene-dealer-name">
-              荷官 · {dealerAvatars[dealerAvatarIndex].displayName}
-            </span>
+            <div className="table-scene-dealer-info">
+              <span className="table-scene-dealer-name">
+                荷官 · {dealerAvatars[dealerAvatarIndex].displayName}
+              </span>
+              <span className="table-scene-dealer-money">
+                {zhuangjiaMoney.toLocaleString()}
+                <small className="table-scene-dealer-money-unit">元</small>
+              </span>
+            </div>
           </div>
 
           <div className="table-scene-seats">
             {players.length > 0 ? players.map((player: any, index: number) => {
+              const playerKey = String(player.id ?? index);
+              const profitAnimation = playerProfitAnimations[playerKey];
               const seatArcSpan = Math.min(Math.PI * 2 / 3, Math.PI / 6 * players.length);
               const seatArcStart = (Math.PI + seatArcSpan) / 2;
               const angle = players.length > 1
@@ -556,9 +601,22 @@ export function ZhuangjiaPage(props: any) {
                   aria-label={`玩家 ${player.name}`}
                 >
                   <span className="table-scene-player-icon" aria-hidden="true">
-                    {tablePlayerEmojis[index % tablePlayerEmojis.length]}
+                    {getDefaultPlayerAvatar(player.id, index)}
                   </span>
+                  {profitAnimation && (
+                    <span
+                      key={profitAnimation.token}
+                      className={`table-scene-player-profit ${profitAnimation.amount > 0 ? 'is-win' : 'is-loss'}`}
+                      role="status"
+                      aria-label={`${profitAnimation.amount > 0 ? '赢钱' : '输钱'} ${Math.abs(profitAnimation.amount).toLocaleString()}元`}
+                    >
+                      {profitAnimation.amount > 0 ? '+' : '-'}¥{Math.abs(profitAnimation.amount).toLocaleString()}
+                    </span>
+                  )}
                   <span className="table-scene-player-name">{player.name}</span>
+                  <span className="table-scene-player-money">
+                    ¥{Number(player.money).toLocaleString()}
+                  </span>
                   {betAmount > 0 && (
                     <span className="table-scene-player-bet">
                       🪙 ¥{betAmount.toLocaleString()}
@@ -603,6 +661,6 @@ export function ZhuangjiaPage(props: any) {
         </div>,
         document.getElementById('game-overlay')!
       )}
-    </div>
+    </>
   );
 }
