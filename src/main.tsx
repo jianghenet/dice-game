@@ -10,7 +10,7 @@ import type { Gamble, Player } from './types/player';
 import { keepSession, restoreFromSession } from './types/keep-session';
 
 
-const BoxSizeScale = 8;
+const BoxSizeScale = 9;
 const COUNTDOWN_SECONDS = 20;
 const BET_CLOSED_SECONDS = 3;
 const RESULT_DISPLAY_DURATION = RESULT_DISPLAY_SECONDS * 1000;
@@ -237,17 +237,10 @@ const diceBox = new DiceBox({
   offscreen: true,
   scale: BoxSizeScale,
   // physics settings that must be set - defaults are buggy
-  throwForce: 5,
+  throwForce: 4,
   gravity: 1,
   mass: 1,
-  spinForce: 6,
-  // 第一视角设置
-  camera: {
-    type: "perspective",
-    position: { x: 0, y: 10, z: 15 },
-    target: { x: 0, y: 0, z: 0 },
-    fov: 45
-  }
+  spinForce: 5,
 });
 
 // 骰子动画和结果展示

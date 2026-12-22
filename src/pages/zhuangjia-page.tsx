@@ -300,7 +300,7 @@ export function ZhuangjiaPage(props: any) {
         }
 
         if (window.matchMedia('(max-width: 700px)').matches) {
-          const diameter = Math.min(tableRect.width * 0.46, 160, availableHeight);
+          const diameter = Math.min(tableRect.width * 0.54, 210, availableHeight);
           const circleTop = upperBound + (availableHeight - diameter) / 2;
           const centerPercent = (
             (circleTop + diameter / 2 - tableRect.top) / tableRect.height
@@ -310,7 +310,7 @@ export function ZhuangjiaPage(props: any) {
           return;
         }
 
-        const areaHeight = Math.min(tableRect.height * 0.32, availableHeight);
+        const areaHeight = Math.min(tableRect.height * 0.4, availableHeight);
         const topPercent = ((upperBound - tableRect.top) / tableRect.height) * 100;
         const bottomPercent = 100 - topPercent - (areaHeight / tableRect.height) * 100;
         playArea.style.setProperty('--dice-area-top', `${topPercent}%`);

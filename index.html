@@ -295,15 +295,23 @@
     #dice-play-area {
       position: absolute;
       inset: var(--dice-area-top, 26%) 29% var(--dice-area-bottom, 42%);
-      overflow: hidden;
+      overflow: visible;
+    }
+
+    .dice-play-surface {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
       background: linear-gradient(160deg, rgba(28, 73, 62, 0.88), rgba(8, 41, 35, 0.94));
       box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.2), inset 0 -2px 6px rgba(0, 0, 0, 0.18);
       clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
     }
 
     #dice-play-area canvas {
-      width: 100%;
-      height: 100%;
+      position: absolute;
+      inset: 3% 5%;
+      width: 90%;
+      height: 94%;
       display: block;
     }
     
@@ -1200,12 +1208,22 @@
         inset: auto;
         top: var(--dice-area-center, 59%);
         left: 50%;
-        width: var(--dice-area-size, min(46%, 160px));
-        height: var(--dice-area-size, min(46%, 160px));
+        width: var(--dice-area-size, min(54%, 210px));
+        height: var(--dice-area-size, min(54%, 210px));
         aspect-ratio: 1;
-        border-radius: 50%;
         transform: translate(-50%, -50%);
         clip-path: none;
+      }
+
+      .dice-play-surface {
+        border-radius: 50%;
+        clip-path: none;
+      }
+
+      #dice-play-area canvas {
+        inset: 0;
+        width: 100%;
+        height: 100%;
       }
 
       .table-scene {
@@ -1519,7 +1537,9 @@
     <div id="game">
       <div id="dice-stage">
         <div id="dice-table">
-          <div id="dice-play-area"></div>
+          <div id="dice-play-area">
+            <div class="dice-play-surface" aria-hidden="true"></div>
+          </div>
         </div>
         <div id="game-overlay"></div>
         <div id="zhuangjia"></div>
