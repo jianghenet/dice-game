@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import DiceBox from "@3d-dice/dice-box";
+import DiceBox from "./diceengine";
 import { ZhuangjiaPage } from './pages/zhuangjia-page';
 import { DiceResultPage, RESULT_DISPLAY_SECONDS } from './pages/dice-result-page';
 import PlayersPage from './pages/players-page';
@@ -10,7 +10,8 @@ import type { Gamble, Player } from './types/player';
 import { keepSession, restoreFromSession } from './types/keep-session';
 
 
-const BoxSizeScale = 9;
+// 单颗骰子的边长（CSS px）：直接缩放骰子本体，仅在超出视窗容纳范围时自动收敛
+const DICE_SIZE = 44;
 const COUNTDOWN_SECONDS = 20;
 const BET_CLOSED_SECONDS = 3;
 const RESULT_DISPLAY_DURATION = RESULT_DISPLAY_SECONDS * 1000;
@@ -242,19 +243,26 @@ createRoot(players).render(
   </StrictMode>,
 )
 
+const initialColorScheme = (() => {
+  try {
+    return localStorage.getItem("dice-game-color-scheme") === "ivory" ? "ivory" : "ruby";
+  } catch {
+    return "ruby";
+  }
+})() as "ruby" | "ivory";
+
 const diceBox = new DiceBox({
-  assetPath: `${import.meta.env.BASE_URL}assets/`,
-  origin: window.location.origin,
   container: "#dice-play-area",
-  theme: "diceOfRolling",
-  themeColor: "#ad0079",
-  offscreen: true,
-  scale: BoxSizeScale,
-  // physics settings that must be set - defaults are buggy
-  throwForce: 4,
-  gravity: 1,
-  mass: 1,
-  spinForce: 5,
+  diceSize: DICE_SIZE,   // 骰子边长（px），直接控制骰子本体大小
+  colorScheme: initialColorScheme,
+  maxRollMs: 14000,
+});
+
+document.addEventListener("dice-color-scheme-change", (event) => {
+  const scheme = (event as CustomEvent<{ colorScheme: "ruby" | "ivory" }>).detail?.colorScheme;
+  if (scheme === "ruby" || scheme === "ivory") {
+    diceBox.updateConfig({ colorScheme: scheme });
+  }
 });
 
 // 骰子动画和结果展示
@@ -270,10 +278,5 @@ diceBox.onRollComplete = (rollResult: DiceResultType[]) => {
   // 投掷结果出来后保存游戏状态
   keepSession(diceGamePannel);
 };
-
-const diceCanvas = document.querySelector<HTMLCanvasElement>('#dice-play-area canvas');
-if (!diceCanvas) throw new Error('DiceBox canvas was not created.');
-diceCanvas.width = Math.round(diceCanvas.clientWidth);
-diceCanvas.height = Math.round(diceCanvas.clientHeight);
 
 diceBox.init();

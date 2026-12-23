@@ -5,7 +5,7 @@
 
 ## 功能概览
 
-- 3D 骰子投掷（`@3d-dice/dice-box`）
+- 3D 矢量高清骰子投掷（Three.js + Rapier3D，见 `src/diceengine/`）
 - 庄家资金管理与回合状态（下注中 / 投掷中）
 - 多玩家管理（新增玩家、下注、注资）
 - 13 种玩法与赔率结算
@@ -18,7 +18,7 @@
 - TypeScript
 - Vite（`rolldown-vite`）
 - ESLint
-- `@3d-dice/dice-box`
+- `three`、`@dimforge/rapier3d-compat`（WebGL 渲染 + CCD 刚体物理）
 
 ## 快速开始
 
@@ -85,8 +85,13 @@ dice-game/
 │   │   ├── dice-game-pannel.ts      # 游戏核心流程（回合、结算、庄家资金）
 │   │   ├── player.ts                # 玩家与玩法规则定义
 │   │   └── keep-session.ts          # 本地会话保存与恢复
-│   ├── public/assets/themes/default # dice-box 主题资源
-│   └── dice-box.d.ts                # 第三方库类型声明
+│   └── diceengine/                  # 3D 骰子引擎
+│       ├── DiceEngine.ts            # 场景、物理与回合流程
+│       ├── constants.ts             # 参数与配色预设
+│       ├── types.ts                 # 选项、结果与事件类型
+│       ├── textures.ts              # SVG 矢量点数贴图
+│       ├── overlap.ts               # OBB 相融检测
+│       └── index.ts                 # 统一入口
 ├── package.json
 └── vite.config.ts
 ```
@@ -127,6 +132,6 @@ dice-game/
 
 ## 已知说明
 
-- 首次进入页面会自动触发一次掷骰流程
+- 每轮在下注倒计时结束后自动掷骰；玩家可在牌桌右上角切换「红色骰子 / 白色骰子」，选择会记住
 - 项目使用内联样式，适合演示与快速迭代
-- 若你在公司网络或离线环境下运行，3D 资源加载可能受外部 CDN 可用性影响
+- 3D 资源（点数贴图、几何与物理）全部由代码本地生成，不依赖外部 CDN

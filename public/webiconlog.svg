@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="322" height="322" viewBox="0 0 322 322" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">趣味骰子游戏 Logo - 三颗等距骰子</title>
+  <defs>
+    <linearGradient id="gold-trim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="322" y2="322">
+      <stop offset="0" stop-color="#fbe7a8"/>
+      <stop offset="0.45" stop-color="#d8ad55"/>
+      <stop offset="1" stop-color="#a97c2b"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#gold-trim)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <!-- ivory die -->
+  <g data-die="ivory" transform="translate(0.5,0.5)">
+    <path d="M 67.5 180 L 135 212.41 L 67.5 244.82 L 0 212.41 Z" fill="#fffdf5"/>
+    <g transform="matrix(67.5,-32.41,67.5,32.41,0,212.41)" fill="#d41a0d" stroke="none">
+      <circle cx="0.25" cy="0.25" r="0.078"/>
+      <circle cx="0.75" cy="0.25" r="0.078"/>
+      <circle cx="0.25" cy="0.75" r="0.078"/>
+      <circle cx="0.75" cy="0.75" r="0.078"/>
+    </g>
+    <path d="M 0 212.41 L 67.5 244.82 L 67.5 320 L 0 287.59 Z" fill="#efe7d3"/>
+    <g transform="matrix(67.5,32.41,0,75.18,0,212.41)" fill="#1d4c96" stroke="none">
+      <circle cx="0.25" cy="0.25" r="0.078"/>
+      <circle cx="0.75" cy="0.25" r="0.078"/>
+      <circle cx="0.25" cy="0.5" r="0.078"/>
+      <circle cx="0.75" cy="0.5" r="0.078"/>
+      <circle cx="0.25" cy="0.75" r="0.078"/>
+      <circle cx="0.75" cy="0.75" r="0.078"/>
+    </g>
+    <path d="M 67.5 244.82 L 135 212.41 L 135 287.59 L 67.5 320 Z" fill="#d8ceb8"/>
+    <g transform="matrix(67.5,-32.41,0,75.18,67.5,244.82)" fill="#1d4c96" stroke="none">
+      <circle cx="0.25" cy="0.25" r="0.078"/>
+      <circle cx="0.75" cy="0.75" r="0.078"/>
+    </g>
+  </g>
+  <!-- emerald die -->
+  <g data-die="emerald" transform="translate(0.5,0.5)">
+    <path d="M 252.5 180 L 320 212.41 L 252.5 244.82 L 185 212.41 Z" fill="#2f8f5f"/>
+    <g transform="matrix(67.5,-32.41,67.5,32.41,185,212.41)" fill="#f3d37e" stroke="none">
+      <circle cx="0.25" cy="0.25" r="0.078"/>
+      <circle cx="0.75" cy="0.25" r="0.078"/>
+      <circle cx="0.5" cy="0.5" r="0.078"/>
+      <circle cx="0.25" cy="0.75" r="0.078"/>
+      <circle cx="0.75" cy="0.75" r="0.078"/>
+    </g>
+    <path d="M 185 212.41 L 252.5 244.82 L 252.5 320 L 185 287.59 Z" fill="#1c603b"/>
+    <g transform="matrix(67.5,32.41,0,75.18,185,212.41)" fill="#f3d37e" stroke="none">
+      <circle cx="0.25" cy="0.25" r="0.078"/>
+      <circle cx="0.5" cy="0.5" r="0.078"/>
+      <circle cx="0.75" cy="0.75" r="0.078"/>
+    </g>
+    <path d="M 252.5 244.82 L 320 212.41 L 320 287.59 L 252.5 320 Z" fill="#12422a"/>
+    <g transform="matrix(67.5,-32.41,0,75.18,252.5,244.82)" fill="#f3d37e" stroke="none">
+      <circle cx="0.25" cy="0.25" r="0.078"/>
+      <circle cx="0.75" cy="0.25" r="0.078"/>
+      <circle cx="0.25" cy="0.5" r="0.078"/>
+      <circle cx="0.75" cy="0.5" r="0.078"/>
+      <circle cx="0.25" cy="0.75" r="0.078"/>
+      <circle cx="0.75" cy="0.75" r="0.078"/>
+    </g>
+  </g>
+  <!-- ruby die -->
+  <g data-die="ruby" transform="translate(0.5,0.5)">
+    <path d="M 152.5 0 L 220 32.41 L 152.5 64.82 L 85 32.41 Z" fill="#ea4335"/>
+    <g transform="matrix(67.5,-32.41,67.5,32.41,85,32.41)" fill="#fffaf0" stroke="none">
+      <circle cx="0.5" cy="0.5" r="0.115"/>
+    </g>
+    <path d="M 85 32.41 L 152.5 64.82 L 152.5 140 L 85 107.59 Z" fill="#c4160d"/>
+    <g transform="matrix(67.5,32.41,0,75.18,85,32.41)" fill="#fffaf0" stroke="none">
+      <circle cx="0.25" cy="0.25" r="0.078"/>
+      <circle cx="0.75" cy="0.75" r="0.078"/>
+    </g>
+    <path d="M 152.5 64.82 L 220 32.41 L 220 107.59 L 152.5 140 Z" fill="#920c08"/>
+    <g transform="matrix(67.5,-32.41,0,75.18,152.5,64.82)" fill="#fffaf0" stroke="none">
+      <circle cx="0.25" cy="0.25" r="0.078"/>
+      <circle cx="0.5" cy="0.5" r="0.078"/>
+      <circle cx="0.75" cy="0.75" r="0.078"/>
+    </g>
+  </g>
+  </g>
+</svg>

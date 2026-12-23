@@ -21,6 +21,8 @@ const defaultDealerAvatarIndex = Math.max(
   dealerAvatars.findIndex(({ id }) => id === '红红')
 );
 const dealerAvatarStorageKey = 'dice-game-dealer-avatar';
+const diceSchemeStorageKey = 'dice-game-color-scheme';
+export type DiceColorScheme = 'ruby' | 'ivory';
 
 function getInscribedCircleDiameter(
   radiusX: number,
@@ -179,6 +181,50 @@ const styles = {
     fontWeight: 'bold',
     lineHeight: 1.2,
   },
+  diceSchemePicker: {
+    position: 'absolute' as 'absolute',
+    top: '14px',
+    right: '18px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '6px 10px',
+    borderRadius: '10px',
+    background: 'rgba(8, 32, 25, 0.78)',
+    border: '1px solid rgba(226, 190, 104, 0.45)',
+    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.28)',
+    pointerEvents: 'auto' as 'auto',
+    zIndex: 5,
+  },
+  diceSchemeLabel: {
+    color: '#e8d39a',
+    fontSize: '12px',
+  },
+  diceSchemeButton: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '5px',
+    padding: '4px 9px',
+    borderRadius: '7px',
+    border: '1px solid rgba(226, 190, 104, 0.25)',
+    background: 'rgba(0, 0, 0, 0.2)',
+    color: '#f3ead6',
+    fontSize: '12px',
+    cursor: 'pointer',
+  },
+  diceSchemeButtonActive: {
+    borderColor: '#e2be68',
+    background: 'rgba(226, 190, 104, 0.22)',
+    color: '#fff3d0',
+    fontWeight: 'bold' as 'bold',
+  },
+  diceSchemeSwatch: {
+    width: '12px',
+    height: '12px',
+    borderRadius: '3px',
+    display: 'inline-block',
+    boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.35)',
+  },
 };
 
 export function ZhuangjiaPage(props: any) {
@@ -200,6 +246,18 @@ export function ZhuangjiaPage(props: any) {
       return defaultDealerAvatarIndex;
     }
   });
+  const [colorScheme, setColorScheme] = useState<DiceColorScheme>(() => {
+    try {
+      return localStorage.getItem(diceSchemeStorageKey) === 'ivory' ? 'ivory' : 'ruby';
+    } catch {
+      return 'ruby';
+    }
+  });
+  const chooseColorScheme = (scheme: DiceColorScheme) => {
+    setColorScheme(scheme);
+    try { localStorage.setItem(diceSchemeStorageKey, scheme); } catch { /* ignore */ }
+    document.dispatchEvent(new CustomEvent('dice-color-scheme-change', { detail: { colorScheme: scheme } }));
+  };
   const [isAvatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const [hoveredAvatar, setHoveredAvatar] = useState<{
     index: number;
@@ -628,6 +686,38 @@ export function ZhuangjiaPage(props: any) {
               <span className="table-scene-empty">等待玩家入座</span>
             )}
           </div>
+        </div>,
+        document.getElementById('game-overlay')!
+      )}
+
+      {/* 骰子配色切换（玩家可选） */}
+      {createPortal(
+        <div className="dice-scheme-picker" style={styles.diceSchemePicker} role="group" aria-label="选择骰子配色">
+          <span style={styles.diceSchemeLabel}>骰子配色</span>
+          <button
+            type="button"
+            style={{
+              ...styles.diceSchemeButton,
+              ...(colorScheme === 'ruby' ? styles.diceSchemeButtonActive : {}),
+            }}
+            aria-pressed={colorScheme === 'ruby'}
+            onClick={() => chooseColorScheme('ruby')}
+          >
+            <span style={{ ...styles.diceSchemeSwatch, background: '#b80f08' }} />
+            红色骰子
+          </button>
+          <button
+            type="button"
+            style={{
+              ...styles.diceSchemeButton,
+              ...(colorScheme === 'ivory' ? styles.diceSchemeButtonActive : {}),
+            }}
+            aria-pressed={colorScheme === 'ivory'}
+            onClick={() => chooseColorScheme('ivory')}
+          >
+            <span style={{ ...styles.diceSchemeSwatch, background: '#d9cfba' }} />
+            白色骰子
+          </button>
         </div>,
         document.getElementById('game-overlay')!
       )}

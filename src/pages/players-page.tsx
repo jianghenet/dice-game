@@ -527,7 +527,7 @@ export default function PlayersPage(props: any) {
                       <td>{item.playerName}</td>
                       <td className="history-dice-result">
                         {item.diceResult?.values?.join(" / ") ?? "—"}
-                        <span>（和 {item.diceResult?.sum ?? "—"}）</span>
+                        <span>（点数 {item.diceResult?.sum ?? "—"}）</span>
                       </td>
                       <td
                         className="history-bets"
