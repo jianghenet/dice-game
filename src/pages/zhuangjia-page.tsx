@@ -213,7 +213,7 @@ const styles = {
     cursor: 'pointer',
   },
   diceSchemeButtonActive: {
-    borderColor: '#e2be68',
+    border: '1px solid #e2be68',
     background: 'rgba(226, 190, 104, 0.22)',
     color: '#fff3d0',
     fontWeight: 'bold' as 'bold',
@@ -693,30 +693,36 @@ export function ZhuangjiaPage(props: any) {
       {/* 骰子配色切换（玩家可选） */}
       {createPortal(
         <div className="dice-scheme-picker" style={styles.diceSchemePicker} role="group" aria-label="选择骰子配色">
-          <span style={styles.diceSchemeLabel}>骰子配色</span>
+          <span className="dice-scheme-label" style={styles.diceSchemeLabel}>骰子配色</span>
           <button
             type="button"
+            className="dice-scheme-button"
             style={{
               ...styles.diceSchemeButton,
               ...(colorScheme === 'ruby' ? styles.diceSchemeButtonActive : {}),
             }}
+            aria-label="红色骰子"
+            title="红色骰子"
             aria-pressed={colorScheme === 'ruby'}
             onClick={() => chooseColorScheme('ruby')}
           >
-            <span style={{ ...styles.diceSchemeSwatch, background: '#b80f08' }} />
-            红色骰子
+            <span className="dice-scheme-swatch" style={{ ...styles.diceSchemeSwatch, background: '#b80f08' }} aria-hidden="true" />
+            <span className="dice-scheme-button-label">红色骰子</span>
           </button>
           <button
             type="button"
+            className="dice-scheme-button"
             style={{
               ...styles.diceSchemeButton,
               ...(colorScheme === 'ivory' ? styles.diceSchemeButtonActive : {}),
             }}
+            aria-label="白色骰子"
+            title="白色骰子"
             aria-pressed={colorScheme === 'ivory'}
             onClick={() => chooseColorScheme('ivory')}
           >
-            <span style={{ ...styles.diceSchemeSwatch, background: '#d9cfba' }} />
-            白色骰子
+            <span className="dice-scheme-swatch" style={{ ...styles.diceSchemeSwatch, background: '#d9cfba' }} aria-hidden="true" />
+            <span className="dice-scheme-button-label">白色骰子</span>
           </button>
         </div>,
         document.getElementById('game-overlay')!

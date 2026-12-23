@@ -408,8 +408,17 @@ export default function PlayersPage(props: any) {
           </div>
         </div>
         {activeTab === "players" && (
-          <button style={styles.addButton} onClick={() => setShowAddForm(true)}>
-            添加玩家
+          <button
+            type="button"
+            className="players-add-button"
+            style={styles.addButton}
+            aria-label="添加玩家"
+            title="添加玩家"
+            onClick={() => setShowAddForm(true)}
+          >
+            <span className="players-add-icon" aria-hidden="true">+</span>
+            <span className="players-add-label-full" aria-hidden="true">添加玩家</span>
+            <span className="players-add-label-short" aria-hidden="true">添加</span>
           </button>
         )}
         {activeTab === "history" && (

@@ -844,6 +844,16 @@
       background: #e9e5d9;
     }
 
+    #players .players-add-button {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+
+    #players .players-add-icon,
+    #players .players-add-label-short {
+      display: none;
+    }
+
     #players .player-tab {
       min-height: 34px;
       padding: 7px 14px !important;
@@ -1616,6 +1626,45 @@
         height: 100%;
       }
 
+      .dice-scheme-picker {
+        top: 8px !important;
+        right: 8px !important;
+        gap: 4px !important;
+        padding: 4px !important;
+      }
+
+      .dice-scheme-label,
+      .dice-scheme-button-label {
+        display: none !important;
+      }
+
+      .dice-scheme-button {
+        box-sizing: border-box !important;
+        width: 32px !important;
+        height: 32px !important;
+        justify-content: center !important;
+        gap: 0 !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+      }
+
+      .dice-scheme-swatch {
+        width: 14px !important;
+        height: 14px !important;
+        border-radius: 50% !important;
+      }
+
+      @media (max-width: 380px) {
+        .dice-scheme-picker {
+          flex-direction: column !important;
+        }
+
+        .dice-scheme-button {
+          width: 30px !important;
+          height: 30px !important;
+        }
+      }
+
       .table-scene {
         inset: 3%;
       }
@@ -1870,6 +1919,37 @@
     }
 
     @media (max-width: 420px) {
+      #players > div > div:first-child {
+        gap: 8px;
+      }
+
+      #players .players-panel-heading {
+        flex: 1 1 auto;
+      }
+
+      #players .players-add-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 7px 10px !important;
+      }
+
+      #players .players-add-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        line-height: 1;
+      }
+
+      #players .players-add-label-full {
+        display: none;
+      }
+
+      #players .players-add-label-short {
+        display: inline;
+      }
+
       #game {
         height: 54vh;
         min-height: 420px;
@@ -1899,6 +1979,21 @@
 
       .bet-rule-grid {
         max-height: 34dvh;
+      }
+    }
+
+    @media (max-width: 320px) {
+      #players .players-add-button {
+        box-sizing: border-box;
+        width: 36px;
+        height: 36px;
+        justify-content: center;
+        padding: 0 !important;
+        border-radius: 50% !important;
+      }
+
+      #players .players-add-label-short {
+        display: none;
       }
     }
   </style>
